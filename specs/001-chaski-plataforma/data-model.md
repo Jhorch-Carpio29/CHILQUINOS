@@ -33,3 +33,8 @@ Solo `aprobado` aparece en listados y puede ser contactado.
 ## Migración 0002 (aplicada)
 - `users.email_opt_in` y `notifications.emailed_at`.
 - `guardian_requests(token_hash, user_id, guardian_email, expires_at, used_at)`: autorización del tutor; token de un solo uso, 7 días, anulado si cambia el tutor.
+
+## Migración 0003 (perfil y foto)
+
+- `users.bio` (texto, opcional), `users.community` (comunidad o anexo, opcional), `users.avatar_key` (clave en R2).
+- La foto del mentor es la de su cuenta (`mentors.photo_url` queda sin uso).

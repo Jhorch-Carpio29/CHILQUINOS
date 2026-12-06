@@ -30,6 +30,7 @@ function setup(adminEmails: string[] = []) {
     addRole: async (id, role) => void users.get(id)!.roles.push(role),
     setRoles: async (id, roles) => void (users.get(id)!.roles = roles),
     list: async () => [...users.values()],
+    avatarKeys: async () => new Map(),
   };
   const otpRepo: OtpRepository = {
     create: async (email, codeHash, expiresAt) => void otps.push({ id: `o${otps.length}`, email, codeHash, expiresAt, used: false, attempts: 0 }),

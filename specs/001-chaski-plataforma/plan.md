@@ -62,3 +62,10 @@ Cron ─► Queue ─► consumidor de avisos ─► D1 + Resend
 
 ## Verificaciones pendientes
 Cuotas vigentes de Workers AI, D1, KV, Queues e Images; límites de Resend; disponibilidad de Email Service de Cloudflare.
+
+## Perfiles y fotos (US8)
+
+- R2 `chaski-files` (binding `FILES`), claves `avatars/{userId}/{id}.{ext}`; ver `docs/adr/0003-fotos-en-r2.md`.
+- El navegador recorta y reduce la foto a 512×512 JPEG (ahorra espacio y elimina metadatos EXIF).
+- El API valida tamaño y tipo real por los primeros bytes y decide quién puede ver cada foto.
+- Web: sistema de diseño propio (Tailwind), identidad visual por rol y página `/inicio` por rol.

@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { AccountService } from "./application/use-cases/account";
 import { AuthService } from "./application/use-cases/auth";
 import { CatalogService } from "./application/use-cases/catalog";
 import { ChatService } from "./application/use-cases/chat";
@@ -13,6 +14,8 @@ import {
   D1SessionRepository,
   D1UserRepository,
 } from "./infrastructure/d1-repositories";
+import { D1AccountRepository } from "./infrastructure/d1-account";
+import { R2Storage } from "./infrastructure/r2-storage";
 import { webHasher } from "./infrastructure/crypto";
 import { ConsoleMailer, GmailWebhookMailer, ResendMailer } from "./infrastructure/mailer";
 import { KvRateLimiter } from "./infrastructure/kv-rate-limiter";
@@ -23,6 +26,7 @@ export interface Bindings {
   DB: D1Database;
   KV: KVNamespace;
   AI: Ai;
+  FILES?: R2Bucket;
   NOTIFY: Queue<NotifyMessage>;
   APP_ORIGIN: string;
   MAIL_FROM: string;
@@ -67,6 +71,7 @@ function compose(env: Bindings): Services {
       adminEmails: (env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
     }),
     catalog,
+    accounts: new AccountService(new D1AccountRepository(env.DB), env.FILES ? new R2Storage(env.FILES) : null, webHasher),
     profiles: new ProfileService(profileRepo, catalog, mailer, clock, webHasher, env.APP_ORIGIN),
     follows: new FollowService(new D1FollowRepository(env.DB), env.NOTIFY, mailer, clock, webHasher, env.APP_ORIGIN),
     mentors: new MentorService(new D1MentorRepository(env.DB), profileRepo, users, clock, webHasher, audit),

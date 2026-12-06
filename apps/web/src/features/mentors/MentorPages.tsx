@@ -1,43 +1,27 @@
 import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { Mentor } from "@chaski/contracts";
+import { Avatar } from "../../shared/ui/Avatar";
+import { PageHeader } from "../../shared/ui/PageHeader";
 import { api } from "../../api/client";
 import { useSession } from "../auth/useSession";
-
-function Avatar({ mentor }: { mentor: Mentor }) {
-  return mentor.photoUrl ? (
-    <img src={mentor.photoUrl} alt="" className="h-16 w-16 rounded-full object-cover" />
-  ) : (
-    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-2xl font-bold text-clay">
-      {mentor.displayName.slice(0, 1)}
-    </span>
-  );
-}
 
 export function MentorList() {
   const list = useQuery({ queryKey: ["mentors"], queryFn: api.mentors });
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-extrabold">Mentores de Chilcas</h1>
-          <p className="mt-1 text-stone-600">Paisanos que ya recorrieron el camino.</p>
-        </div>
-        <Link to="/ser-mentor" className="btn-ghost">Quiero ser mentor</Link>
-      </div>
+      <PageHeader title="Mentores de Chilcas" subtitle="Paisanos que ya recorrieron el camino." action={<Link to="/ser-mentor" className="btn-ghost">Quiero ser mentor</Link>} />
       {list.data?.items.length === 0 && (
         <p className="mt-6 rounded-xl bg-amber-50 p-4 text-stone-600">Todavía no hay mentores publicados. ¿Quieres ser el primero?</p>
       )}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {list.data?.items.map((m) => (
-          <Link key={m.id} to="/mentores/$id" params={{ id: m.id }} className="card flex gap-4 transition hover:-translate-y-0.5 hover:shadow-md">
-            <Avatar mentor={m} />
-            <div>
-              <h3 className="font-bold">{m.displayName}</h3>
-              <p className="text-sm text-stone-600">{m.career}</p>
-              <p className="text-xs text-stone-500">{m.institution} · {m.city}</p>
-            </div>
+          <Link key={m.id} to="/mentores/$id" params={{ id: m.id }} className="card-link flex flex-col items-center text-center">
+            <Avatar src={m.photoUrl} name={m.displayName} size="lg" className="ring-4 ring-emerald-100" />
+            <h3 className="mt-3 text-lg font-bold">{m.displayName}</h3>
+            <p className="text-sm font-semibold text-emerald-800">{m.career}</p>
+            <p className="text-xs text-stone-500">{m.institution} · {m.city}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-1">{m.helpsWith.slice(0, 3).map((h) => <span key={h} className="chip">{h}</span>)}</div>
           </Link>
         ))}
       </div>
@@ -75,10 +59,10 @@ export function MentorDetail() {
   ];
 
   return (
-    <article className="card mx-auto max-w-3xl">
+    <article className="card mx-auto max-w-3xl sm:p-8">
       <Link to="/mentores" className="text-sm text-clay underline">← Volver</Link>
       <header className="mt-3 flex items-center gap-4">
-        <Avatar mentor={m} />
+        <Avatar src={m.photoUrl} name={m.displayName} size="lg" />
         <div>
           <h1 className="text-2xl font-extrabold">{m.displayName}</h1>
           <p className="text-stone-600">{m.career} · {m.institution}</p>

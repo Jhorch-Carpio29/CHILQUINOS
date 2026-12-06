@@ -127,6 +127,19 @@ El administrador (y por delegación curadores y moderadores) gestiona catálogo,
 
 ---
 
+### User Story 8 - Perfil propio, foto e interfaz por rol (Priority: P1)
+
+Cada persona tiene su cuenta con foto, nombre, comunidad y presentación, y la interfaz le muestra
+lo que corresponde a su rol (estudiante, mentor, tutor, curador, moderador, admin).
+
+**Acceptance Scenarios**:
+1. Con sesión, `/inicio` muestra tarjetas distintas según los roles de la persona.
+2. La persona sube una foto (JPG, PNG o WebP, máx. 2 MB); se guarda en R2 y aparece en la cabecera y en su perfil.
+3. Un archivo que no es una imagen real se rechaza, aunque declare serlo.
+4. La foto de un estudiante solo la ven esa persona y el administrador; la de un mentor es pública solo si está aprobado.
+5. Si un mentor publicado cambia su foto, su perfil vuelve a revisión.
+6. Un admin no puede quitarse a sí mismo el rol admin.
+
 ### Fuera de alcance del MVP
 Tutorías con IA y modo offline completo (fase posterior), fondo de becas, pagos, mensajería propia entre jóvenes y mentores.
 

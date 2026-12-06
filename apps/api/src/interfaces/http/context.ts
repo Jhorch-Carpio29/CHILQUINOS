@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import type { AccountService } from "../../application/use-cases/account";
 import type { AuthService } from "../../application/use-cases/auth";
 import type { CatalogService } from "../../application/use-cases/catalog";
 import type { ChatService } from "../../application/use-cases/chat";
@@ -11,6 +12,7 @@ import { can, type Permission } from "../../domain/permissions";
 
 export interface Services {
   auth: AuthService;
+  accounts: AccountService;
   catalog: CatalogService;
   chat: ChatService;
   profiles: ProfileService;

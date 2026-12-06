@@ -51,3 +51,10 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T031 Crear repositorio local, primer commit y publicar en GitHub (`Jhorch-Carpio29/CHILQUINOS`)
 - [x] T032 Envío real probado con el puente de Gmail (Apps Script, 100 destinatarios/día); Resend queda de respaldo
 - [ ] T033 Crear AI Gateway `chaski-ai` y enrutar el chat por él
+
+## Fase 7 — Perfiles, fotos e interfaz por rol (US8)
+- [x] T034 API: migración 0003, cuenta propia y puerto `FileStorage` con R2
+- [x] T035 API: reglas de imagen y visibilidad con pruebas
+- [x] T036 Web: sistema de diseño, cabecera con avatar y navegación por rol
+- [x] T037 Web: `/inicio` por rol y `/perfil` con subida de foto
+- [x] T038 R2 activado, bucket privado `chaski-files` creado y API desplegada con el binding

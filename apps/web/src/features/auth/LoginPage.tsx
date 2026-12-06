@@ -19,8 +19,17 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md">
-      <div className="card">
+    <div className="card mx-auto grid max-w-4xl overflow-hidden p-0 md:grid-cols-2">
+      <div className="hidden flex-col justify-end bg-gradient-to-br from-clay to-clay-dark p-8 text-white md:flex">
+        <img src="/favicon.svg" alt="" className="mb-auto h-12 w-12" />
+        <p className="text-2xl font-extrabold">Tu cuenta, tu ruta</p>
+        <ul className="mt-3 space-y-2 text-sm text-amber-50">
+          <li>Avisos antes de que cierre cada convocatoria</li>
+          <li>Mentores de tu tierra</li>
+          <li>Gratis y sin contraseñas</li>
+        </ul>
+      </div>
+      <div className="p-8">
         <h1 className="text-2xl font-extrabold">Ingresa a Chaski</h1>
         <p className="mt-1 text-sm text-stone-600">Sin contraseñas: te enviamos un código a tu correo.</p>
         {step === "email" ? (
@@ -30,7 +39,7 @@ export function LoginPage() {
             <button className="btn w-full" disabled={busy}>Enviarme el código</button>
           </form>
         ) : (
-          <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.verifyOtp(email, code); await refresh(); nav({ to: "/" }); }); }}>
+          <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.verifyOtp(email, code); await refresh(); nav({ to: "/inicio" }); }); }}>
             <label className="block text-sm font-semibold" htmlFor="code">Código de 6 dígitos enviado a {email}</label>
             <input id="code" inputMode="numeric" pattern="\d{6}" maxLength={6} required className="input text-center text-2xl tracking-[0.5em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
             <button className="btn w-full" disabled={busy}>Entrar</button>

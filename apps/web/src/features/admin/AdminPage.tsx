@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ROLES, type Opportunity, type OpportunityInput, type Role } from "@chaski/contracts";
+import type { Opportunity, OpportunityInput } from "@chaski/contracts";
 import { api } from "../../api/client";
 import { STAFF_ROLES, useSession } from "../auth/useSession";
 import { MentorsAdmin } from "./MentorsAdmin";
+import { UsersAdmin } from "./UsersAdmin";
+import { PageHeader } from "../../shared/ui/PageHeader";
+import { Icon, type IconName } from "../../shared/ui/Icon";
 
 const EMPTY: OpportunityInput = {
   kind: "beca", title: "", summary: "", requirements: null, institutionId: null, city: null,
@@ -72,53 +75,35 @@ function OpportunitiesAdmin() {
   );
 }
 
-function UsersAdmin() {
-  const qc = useQueryClient();
-  const users = useQuery({ queryKey: ["admin-users"], queryFn: api.users });
-  const save = useMutation({
-    mutationFn: ({ id, roles }: { id: string; roles: Role[] }) => api.setRoles(id, roles),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-users"] }),
-  });
-  return (
-    <div className="card overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead><tr className="text-left text-stone-500"><th className="py-2">Correo</th><th>Roles</th></tr></thead>
-        <tbody>
-          {users.data?.items.map((u) => (
-            <tr key={u.id} className="border-t border-stone-100">
-              <td className="py-2">{u.email}</td>
-              <td className="flex flex-wrap gap-2 py-2">
-                {ROLES.map((r) => (
-                  <label key={r} className="flex items-center gap-1">
-                    <input type="checkbox" checked={u.roles.includes(r)} onChange={(e) => save.mutate({ id: u.id, roles: e.target.checked ? [...u.roles, r] : u.roles.filter((x) => x !== r) })} />
-                    {r}
-                  </label>
-                ))}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+type Tab = "catalogo" | "mentores" | "usuarios";
 
 export function AdminPage() {
   const { user, loading, hasRole } = useSession();
-  const [tab, setTab] = useState<"catalogo" | "mentores" | "usuarios">("catalogo");
+  const [chosen, setTab] = useState<Tab | null>(null);
   if (loading) return <p>Cargando…</p>;
   if (!user || !hasRole(...STAFF_ROLES)) {
     return <div className="card mx-auto max-w-md text-center"><p>No tienes acceso al panel.</p><Link to="/ingresar" className="btn mt-3">Ingresar</Link></div>;
   }
+  const tabs: { id: Tab; label: string; icon: IconName; allowed: boolean }[] = [
+    { id: "catalogo", label: "Catálogo", icon: "book", allowed: hasRole("admin", "curador") },
+    { id: "mentores", label: "Mentores y reportes", icon: "shield", allowed: hasRole("admin", "moderador") },
+    { id: "usuarios", label: "Usuarios y roles", icon: "users", allowed: hasRole("admin") },
+  ];
+  const visible = tabs.filter((t) => t.allowed);
+  const tab = chosen ?? visible[0]!.id;
   return (
-    <div>
-      <h1 className="text-3xl font-extrabold">Panel de gestión</h1>
-      <div className="mt-4 flex gap-2">
-        <button className={tab === "catalogo" ? "btn" : "btn-ghost"} onClick={() => setTab("catalogo")}>Catálogo</button>
-        {hasRole("admin", "moderador") && <button className={tab === "mentores" ? "btn" : "btn-ghost"} onClick={() => setTab("mentores")}>Mentores</button>}
-        {hasRole("admin") && <button className={tab === "usuarios" ? "btn" : "btn-ghost"} onClick={() => setTab("usuarios")}>Usuarios y roles</button>}
+    <div className="space-y-6">
+      <PageHeader title="Gestión" subtitle="Solo ves las secciones que permite tu rol." />
+      <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
+        <aside className="card flex h-fit flex-wrap gap-1 p-2 lg:flex-col">
+          {visible.map((t) => (
+            <button key={t.id} className={`nav-link cursor-pointer ${tab === t.id ? "active" : ""}`} onClick={() => setTab(t.id)}>
+              <Icon name={t.icon} className="h-4 w-4" /> {t.label}
+            </button>
+          ))}
+        </aside>
+        <div className="min-w-0">{tab === "catalogo" ? <OpportunitiesAdmin /> : tab === "mentores" ? <MentorsAdmin /> : <UsersAdmin />}</div>
       </div>
-      <div className="mt-6">{tab === "catalogo" ? <OpportunitiesAdmin /> : tab === "mentores" ? <MentorsAdmin /> : <UsersAdmin />}</div>
     </div>
   );
 }

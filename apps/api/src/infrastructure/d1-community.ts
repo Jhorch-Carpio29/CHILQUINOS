@@ -2,6 +2,7 @@ import type { Notification, Profile, Report } from "@chaski/contracts";
 import type { DueFollow, FollowRepository } from "../application/use-cases/follows";
 import type { MentorRecord, MentorRepository, MentorStatus } from "../application/use-cases/mentors";
 import type { ProfileRepository } from "../application/use-cases/profile";
+import { avatarUrl } from "../domain/avatar";
 
 interface ProfileRow {
   birth_year: number | null;
@@ -169,7 +170,7 @@ interface MentorRow {
   id: string;
   user_id: string;
   display_name: string;
-  photo_url: string | null;
+  avatar_key: string | null;
   high_school: string | null;
   graduation_year: number | null;
   career: string;
@@ -188,7 +189,7 @@ const mapMentor = (r: MentorRow): MentorRecord => ({
   id: r.id,
   userId: r.user_id,
   displayName: r.display_name,
-  photoUrl: r.photo_url,
+  photoUrl: avatarUrl(r.avatar_key),
   highSchool: r.high_school,
   graduationYear: r.graduation_year,
   career: r.career,
@@ -203,39 +204,42 @@ const mapMentor = (r: MentorRow): MentorRecord => ({
   status: r.status,
 });
 
+// La foto del mentor es la de su cuenta.
+const MENTOR_SELECT = "SELECT m.*, u.avatar_key FROM mentors m JOIN users u ON u.id = m.user_id";
+
 export class D1MentorRepository implements MentorRepository {
   constructor(private readonly db: D1Database) {}
 
   async listByStatus(status: MentorStatus | null) {
     const stmt = status
-      ? this.db.prepare("SELECT * FROM mentors WHERE status = ? ORDER BY display_name LIMIT 200").bind(status)
-      : this.db.prepare("SELECT * FROM mentors ORDER BY status = 'pendiente' DESC, display_name LIMIT 200");
+      ? this.db.prepare(`${MENTOR_SELECT} WHERE m.status = ? ORDER BY m.display_name LIMIT 200`).bind(status)
+      : this.db.prepare(`${MENTOR_SELECT} ORDER BY m.status = 'pendiente' DESC, m.display_name LIMIT 200`);
     return (await stmt.all<MentorRow>()).results.map(mapMentor);
   }
 
   async get(id: string) {
-    const r = await this.db.prepare("SELECT * FROM mentors WHERE id = ?").bind(id).first<MentorRow>();
+    const r = await this.db.prepare(`${MENTOR_SELECT} WHERE m.id = ?`).bind(id).first<MentorRow>();
     return r ? mapMentor(r) : null;
   }
 
   async getByUser(userId: string) {
-    const r = await this.db.prepare("SELECT * FROM mentors WHERE user_id = ?").bind(userId).first<MentorRow>();
+    const r = await this.db.prepare(`${MENTOR_SELECT} WHERE m.user_id = ?`).bind(userId).first<MentorRow>();
     return r ? mapMentor(r) : null;
   }
 
   async upsert(m: MentorRecord) {
     await this.db
       .prepare(
-        `INSERT INTO mentors (id, user_id, display_name, photo_url, high_school, graduation_year, career, institution, city, story, real_costs, helps_with, schedule, languages, whatsapp_number, status)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-         ON CONFLICT(user_id) DO UPDATE SET display_name=excluded.display_name, photo_url=excluded.photo_url,
+        `INSERT INTO mentors (id, user_id, display_name, high_school, graduation_year, career, institution, city, story, real_costs, helps_with, schedule, languages, whatsapp_number, status)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(user_id) DO UPDATE SET display_name=excluded.display_name,
            high_school=excluded.high_school, graduation_year=excluded.graduation_year, career=excluded.career,
            institution=excluded.institution, city=excluded.city, story=excluded.story, real_costs=excluded.real_costs,
            helps_with=excluded.helps_with, schedule=excluded.schedule, languages=excluded.languages,
            whatsapp_number=excluded.whatsapp_number, status=excluded.status`,
       )
       .bind(
-        m.id, m.userId, m.displayName, m.photoUrl, m.highSchool, m.graduationYear, m.career, m.institution, m.city, m.story,
+        m.id, m.userId, m.displayName, m.highSchool, m.graduationYear, m.career, m.institution, m.city, m.story,
         m.realCosts, JSON.stringify(m.helpsWith), m.schedule, JSON.stringify(m.languages), m.whatsappNumber, m.status,
       )
       .run();

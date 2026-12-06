@@ -10,10 +10,11 @@ export function useSession() {
     user,
     loading: q.isLoading,
     hasRole: (...roles: Role[]) => !!user && roles.some((r) => user.roles.includes(r)),
-    refresh: () => qc.invalidateQueries({ queryKey: ["session"] }),
+    // Al cambiar de persona se descarta lo que quedó en caché de la anterior.
+    refresh: () => qc.resetQueries(),
     logout: async () => {
       await api.logout();
-      await qc.invalidateQueries({ queryKey: ["session"] });
+      await qc.resetQueries();
     },
   };
 }

@@ -33,6 +33,22 @@ export type User = z.infer<typeof userSchema>;
 export const sessionResponseSchema = z.object({ user: userSchema.nullable() });
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 
+/* ───────── Cuenta propia ───────── */
+export const accountInputSchema = z.object({
+  name: z.string().trim().min(2).max(80).nullable(),
+  bio: z.string().max(500).nullable(),
+  community: z.string().max(80).nullable(),
+});
+export type AccountInput = z.infer<typeof accountInputSchema>;
+export const accountSchema = accountInputSchema.extend({
+  avatarUrl: z.string().nullable(),
+  photosEnabled: z.boolean(),
+});
+export type Account = z.infer<typeof accountSchema>;
+
+/** Fila del panel de usuarios. */
+export type AdminUser = User & { avatarUrl: string | null };
+
 /* ───────── Catálogo ───────── */
 export const OPPORTUNITY_KINDS = ["beca", "admision", "curso", "programa"] as const;
 export const opportunityKindSchema = z.enum(OPPORTUNITY_KINDS);
@@ -126,7 +142,8 @@ export type Notification = z.infer<typeof notificationSchema>;
 export const mentorSchema = z.object({
   id: z.string(),
   displayName: z.string().min(2).max(100),
-  photoUrl: z.url().nullable(),
+  /** Foto de la cuenta del mentor (ruta del API). */
+  photoUrl: z.string().nullable(),
   highSchool: z.string().max(120).nullable(),
   graduationYear: z.number().int().min(1950).max(2100).nullable(),
   career: z.string().max(120),
@@ -145,7 +162,7 @@ export const mentorSchema = z.object({
 export type Mentor = z.infer<typeof mentorSchema>;
 
 export const mentorInputSchema = mentorSchema
-  .omit({ id: true, status: true, whatsappUrl: true, contactBlockedReason: true })
+  .omit({ id: true, status: true, photoUrl: true, whatsappUrl: true, contactBlockedReason: true })
   .extend({ whatsappNumber: z.string().regex(/^\+?\d{9,15}$/, "Número inválido") });
 export type MentorInput = z.infer<typeof mentorInputSchema>;
 

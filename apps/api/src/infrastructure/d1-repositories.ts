@@ -69,6 +69,12 @@ export class D1UserRepository implements UserRepository {
     const { results } = await this.db.prepare("SELECT * FROM users ORDER BY created_at DESC LIMIT 500").all<UserRow>();
     return withRoles(this.db, results);
   }
+  async avatarKeys() {
+    const { results } = await this.db
+      .prepare("SELECT id, avatar_key FROM users WHERE avatar_key IS NOT NULL")
+      .all<{ id: string; avatar_key: string }>();
+    return new Map(results.map((r) => [r.id, r.avatar_key]));
+  }
 }
 
 export class D1OtpRepository implements OtpRepository {

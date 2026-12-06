@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MentorInput } from "@chaski/contracts";
 import { api } from "../../api/client";
 import { SignInPrompt } from "../../shared/SignInPrompt";
+import { Avatar } from "../../shared/ui/Avatar";
+import { useAccount } from "../account/useAccount";
 import { useSession } from "../auth/useSession";
 
 const EMPTY: MentorInput = {
-  displayName: "", photoUrl: null, highSchool: null, graduationYear: null, career: "", institution: "", city: "",
+  displayName: "", highSchool: null, graduationYear: null, career: "", institution: "", city: "",
   story: "", realCosts: null, helpsWith: [], schedule: null, languages: [], whatsappNumber: "",
 };
 const split = (v: string, max: number) => v.split(",").map((x) => x.trim()).filter(Boolean).slice(0, max);
@@ -21,6 +23,7 @@ const STATUS: Record<string, string> = {
 
 export function BecomeMentorPage() {
   const { user, loading } = useSession();
+  const { account, displayName } = useAccount();
   const qc = useQueryClient();
   const mine = useQuery({ queryKey: ["my-mentor"], queryFn: api.myMentor, enabled: !!user });
   const [form, setForm] = useState<MentorInput>(EMPTY);
@@ -30,7 +33,7 @@ export function BecomeMentorPage() {
 
   useEffect(() => {
     if (!current) return;
-    const { id: _id, status: _status, ...input } = current;
+    const { id: _id, status: _status, photoUrl: _photo, ...input } = current;
     setForm(input);
     setHelps(input.helpsWith.join(", "));
     setLanguages(input.languages.join(", "));
@@ -54,6 +57,11 @@ export function BecomeMentorPage() {
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-3xl font-extrabold">Mi perfil de mentor</h1>
       <p className="text-stone-600">Solo para mayores de edad. Antes completa tu año de nacimiento en <Link to="/mi-ruta" className="text-clay underline">tu perfil</Link>.</p>
+      <div className="card flex flex-wrap items-center gap-4">
+        <Avatar src={account?.avatarUrl} name={form.displayName || displayName} />
+        <p className="min-w-0 flex-1 text-sm text-stone-600">Tu foto de mentor es la de tu cuenta. Un rostro visible genera confianza.</p>
+        <Link to="/perfil" className="btn-ghost">{account?.avatarUrl ? "Cambiar foto" : "Subir foto"}</Link>
+      </div>
       {current && (
         <div className="card flex flex-wrap items-center justify-between gap-3">
           <span className="font-semibold">{STATUS[current.status]}</span>

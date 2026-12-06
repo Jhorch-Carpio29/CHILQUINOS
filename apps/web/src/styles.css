@@ -1,17 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, -apple-system, Roboto, sans-serif;
   --color-ink: #1c1917;
   --color-clay: #9a3412;
   --color-clay-dark: #7c2d12;
-  --color-sand: #fffbeb;
+  --color-clay-soft: #fff1e8;
+  --color-sand: #faf8f5;
   --color-sun: #f59e0b;
+  --shadow-soft: 0 1px 2px rgb(28 25 23 / 0.04), 0 8px 24px -12px rgb(28 25 23 / 0.12);
 }
 
 body { @apply bg-sand text-ink antialiased; }
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-clay px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-clay-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-sun disabled:opacity-50; }
-.btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:bg-stone-100; }
-.card { @apply rounded-2xl border border-stone-200 bg-white p-5 shadow-sm; }
-.input { @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/20; }
-.chip { @apply inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900; }
+h1, h2, h3 { text-wrap: balance; }
+:focus-visible { @apply outline-2 outline-offset-2 outline-sun; }
+
+/* En la capa de componentes para que las utilidades (p-0, mt-0, bg-…) puedan sobrescribirlas. */
+@layer components {
+  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-clay px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-clay-dark disabled:cursor-default disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-stone-100 disabled:cursor-default disabled:opacity-50; }
+  .card { @apply rounded-2xl border border-stone-200/80 bg-white p-5 shadow-soft; }
+  .card-link { @apply block rounded-2xl border border-stone-200/80 bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-clay/40 hover:shadow-lg; }
+  .input { @apply mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-normal focus:border-clay focus:outline-none focus:ring-4 focus:ring-clay/10; }
+  .label { @apply block text-sm font-semibold text-stone-700; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900; }
+  .nav-link { @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-stone-600 transition hover:bg-stone-100 hover:text-ink; }
+  .nav-link.active { @apply bg-clay-soft text-clay; }
+}

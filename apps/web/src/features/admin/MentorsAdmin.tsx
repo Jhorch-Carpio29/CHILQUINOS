@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { Avatar } from "../../shared/ui/Avatar";
 
 export function MentorsAdmin() {
   const qc = useQueryClient();
@@ -30,7 +31,7 @@ export function MentorsAdmin() {
       {data.data?.items.map((m) => (
         <section key={m.id} className="card">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-bold">{m.displayName} <span className="chip ml-2">{m.status}</span></h3>
+            <h3 className="flex items-center gap-3 font-bold"><Avatar src={m.photoUrl} name={m.displayName} /> {m.displayName} <span className="chip">{m.status}</span></h3>
             <div className="flex gap-2">
               {m.status !== "aprobado" && <button className="btn" onClick={() => moderate.mutate({ id: m.id, status: "aprobado" })}>Aprobar</button>}
               {m.status !== "suspendido" && <button className="btn-ghost text-red-700" onClick={() => moderate.mutate({ id: m.id, status: "suspendido" })}>Suspender</button>}

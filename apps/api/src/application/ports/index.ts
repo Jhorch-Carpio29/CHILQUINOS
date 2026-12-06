@@ -16,6 +16,8 @@ export interface UserRepository {
   addRole(userId: string, role: Role): Promise<void>;
   setRoles(userId: string, roles: Role[]): Promise<void>;
   list(): Promise<UserRecord[]>;
+  /** Clave de la foto por usuario, solo de quienes tienen. */
+  avatarKeys(): Promise<Map<string, string>>;
 }
 
 export interface OtpRepository {

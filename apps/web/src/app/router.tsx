@@ -9,6 +9,8 @@ import { RoutePage } from "../features/profile/RoutePage";
 import { ConsentPage } from "../features/profile/ConsentPage";
 import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { AdminPage } from "../features/admin/AdminPage";
+import { AccountPage } from "../features/account/AccountPage";
+import { DashboardPage } from "../features/dashboard/DashboardPage";
 
 const root = createRootRoute({ component: Layout });
 const r = <P extends string>(path: P, component: () => React.JSX.Element) =>
@@ -16,6 +18,8 @@ const r = <P extends string>(path: P, component: () => React.JSX.Element) =>
 
 const routeTree = root.addChildren([
   r("/", HomePage),
+  r("/inicio", DashboardPage),
+  r("/perfil", AccountPage),
   r("/convocatorias", CatalogList),
   r("/convocatorias/$id", CatalogDetail),
   r("/ingresar", LoginPage),

@@ -13,7 +13,9 @@ import { z } from "zod";
 import { SESSION_TTL_DAYS } from "../../application/use-cases/auth";
 import { DomainError, tooMany } from "../../domain/errors";
 import { need, type Env, type Services } from "./context";
+import { account } from "./routes/account";
 import { community } from "./routes/community";
+import { avatarUrl } from "../../domain/avatar";
 
 export type { Services } from "./context";
 
@@ -84,7 +86,11 @@ export function createApp(build: (c: Context) => Services) {
   });
 
   /* ── Usuarios y roles (solo admin) ── */
-  v1.get("/admin/users", need("users:manage"), async (c) => c.json({ items: await c.get("s").users.list() }));
+  v1.get("/admin/users", need("users:manage"), async (c) => {
+    const { users } = c.get("s");
+    const [list, keys] = await Promise.all([users.list(), users.avatarKeys()]);
+    return c.json({ items: list.map((u) => ({ ...u, avatarUrl: avatarUrl(keys.get(u.id) ?? null) })) });
+  });
   v1.put(
     "/admin/users/:id/roles",
     need("users:manage"),
@@ -93,6 +99,9 @@ export function createApp(build: (c: Context) => Services) {
       const s = c.get("s");
       const id = c.req.param("id") ?? "";
       const { roles } = c.req.valid("json");
+      if (id === c.get("user")!.id && !roles.includes("admin")) {
+        throw new DomainError("SELF_ADMIN", "No puedes quitarte tu propio rol de administrador", 409);
+      }
       await s.users.setRoles(id, roles);
       await s.audit.record({ actorId: c.get("user")!.id, action: "set-roles", entity: "user", entityId: id, detail: roles });
       return c.json({ ok: true });
@@ -109,6 +118,7 @@ export function createApp(build: (c: Context) => Services) {
   });
 
   v1.route("/", community);
+  v1.route("/", account);
   app.route("/v1", v1);
   app.notFound((c) => c.json({ error: { code: "NOT_FOUND", message: "Ruta no encontrada" } }, 404));
   return app;

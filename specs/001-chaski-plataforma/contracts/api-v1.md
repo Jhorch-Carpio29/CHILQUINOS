@@ -24,3 +24,13 @@ Los esquemas viven en `packages/contracts/src/index.ts` (Zod). Este documento re
 | `GET /admin/mentors`, `PUT /admin/mentors/:id/status`, `POST /admin/reports/:id/close` | `mentor:moderate` / `report:review` | ✅ | Moderación |
 
 Compatibilidad: cambios incompatibles requieren `/v2`. Todo cambio de ruta actualiza este archivo y `packages/contracts`.
+
+## Cuenta y fotos
+
+| Método y ruta | Quién | Descripción |
+|---|---|---|
+| `GET /v1/me/account` | sesión | Nombre, presentación, comunidad y `avatarUrl` |
+| `PUT /v1/me/account` | sesión | Actualiza nombre, presentación y comunidad |
+| `PUT /v1/me/avatar` | sesión | Cuerpo binario JPG/PNG/WebP ≤ 2 MB |
+| `DELETE /v1/me/avatar` | sesión | Quita la foto |
+| `GET /v1/files/avatars/{userId}/{archivo}` | según la regla de ADR 0003 | Devuelve la imagen |

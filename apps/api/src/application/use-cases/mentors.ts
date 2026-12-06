@@ -78,7 +78,7 @@ export class MentorService {
     const current = await this.repo.getByUser(user.id);
     if (current?.status === "suspendido") throw new DomainError("MENTOR_SUSPENDED", "Tu perfil está suspendido", 403);
     // Todo cambio vuelve a revisión: nadie altera un perfil aprobado sin control.
-    const record: MentorRecord = { ...input, id: current?.id ?? this.hasher.id(), userId: user.id, status: "pendiente" };
+    const record: MentorRecord = { ...input, photoUrl: current?.photoUrl ?? null, id: current?.id ?? this.hasher.id(), userId: user.id, status: "pendiente" };
     await this.repo.upsert(record);
     await this.users.addRole(user.id, "mentor");
     await this.audit.record({ actorId: user.id, action: current ? "update" : "apply", entity: "mentor", entityId: record.id });

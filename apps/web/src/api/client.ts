@@ -1,4 +1,7 @@
 import type {
+  Account,
+  AccountInput,
+  AdminUser,
   ChatResponse,
   Mentor,
   MentorInput,
@@ -45,10 +48,15 @@ const qs = (q: Record<string, unknown>) => {
 const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
-type MyMentor = MentorInput & { id: string; status: Mentor["status"] };
+type MyMentor = MentorInput & { id: string; status: Mentor["status"]; photoUrl: string | null };
 type AdminMentor = MyMentor & { userId: string };
 
 export const api = {
+  account: () => request<Account>("/me/account"),
+  saveAccount: (b: AccountInput) => send<Account>("PUT", "/me/account", b),
+  uploadAvatar: (image: Blob) => request<Account>("/me/avatar", { method: "PUT", body: image, headers: { "Content-Type": "image/jpeg" } }),
+  removeAvatar: () => send<Account>("DELETE", "/me/avatar"),
+
   profile: () => request<Profile>("/me/profile"),
   saveProfile: (b: ProfileInput) => send<Profile>("PUT", "/me/profile", b),
   route: () => request<{ items: RouteItem[] }>("/me/route"),
@@ -86,7 +94,7 @@ export const api = {
   updateOpportunity: ({ id, body }: { id: string; body: OpportunityInput }) => send<Opportunity>("PUT", `/admin/opportunities/${id}`, body),
   deleteOpportunity: (id: string) => request<void>(`/admin/opportunities/${id}`, { method: "DELETE" }),
 
-  users: () => request<{ items: User[] }>("/admin/users"),
+  users: () => request<{ items: AdminUser[] }>("/admin/users"),
   setRoles: (id: string, roles: string[]) => request<{ ok: true }>(`/admin/users/${id}/roles`, { method: "PUT", body: JSON.stringify({ roles }) }),
 
   chat: (message: string) => request<ChatResponse>("/chat", { method: "POST", body: JSON.stringify({ message }) }),
