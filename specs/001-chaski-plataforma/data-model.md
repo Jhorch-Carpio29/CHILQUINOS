@@ -26,9 +26,9 @@ Solo `aprobado` aparece en listados y puede ser contactado.
 ## Regla de visibilidad del contacto del mentor
 `whatsappUrl` se devuelve solo si: usuario autenticado **y** permiso `mentor:contact` **y** sin bloqueo por consentimiento (`domain/consent.ts`). En otro caso se devuelve `null` y un `contactBlockedReason`.
 
-## Pendiente en migraciones futuras
-- `0002`: tabla `institutions` seed mínimo y `mentor_media` (fotos en R2).
-- `0003`: `push_subscriptions` (notificaciones push) y `email_preferences`.
+## Pendiente en migraciones futuras (0003+)
+- Datos iniciales de `institutions` y fotos de mentores en R2.
+- `push_subscriptions` para notificaciones push y pantalla de preferencias de correo.
 
 ## Migración 0002 (aplicada)
 - `users.email_opt_in` y `notifications.emailed_at`.
