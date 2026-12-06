@@ -110,8 +110,8 @@ export function AccountPage() {
               ))}
             </ul>
           </section>
-          <Link to="/mi-ruta" className="card-link"><strong>Datos para mi ruta →</strong><p className="mt-1 text-sm text-stone-600">Intereses, presupuesto y año de nacimiento.</p></Link>
-          <Link to="/ser-mentor" className="card-link"><strong>Mi perfil de mentor →</strong><p className="mt-1 text-sm text-stone-600">Para mayores de edad que quieran orientar.</p></Link>
+          {hasRole("joven") && <Link to="/mi-ruta" className="card-link"><strong>Datos para mi ruta →</strong><p className="mt-1 text-sm text-stone-600">Intereses, presupuesto y año de nacimiento.</p></Link>}
+          {hasRole("joven", "mentor") && <Link to="/ser-mentor" className="card-link"><strong>Mi perfil de mentor →</strong><p className="mt-1 text-sm text-stone-600">Para mayores de edad que quieran orientar.</p></Link>}
           <p className="text-xs text-stone-500">Privacidad: tu foto solo la ven tú y el administrador. Si eres mentor aprobado, es pública.</p>
         </aside>
       </div>

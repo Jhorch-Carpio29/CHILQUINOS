@@ -1,8 +1,12 @@
 import type {
+  AuditEntry,
   Account,
   AccountInput,
   AdminUser,
   ChatResponse,
+  Institution,
+  InstitutionInput,
+  Stats,
   Mentor,
   MentorInput,
   Notification,
@@ -93,6 +97,16 @@ export const api = {
   createOpportunity: (b: OpportunityInput) => request<Opportunity>("/admin/opportunities", { method: "POST", body: JSON.stringify(b) }),
   updateOpportunity: ({ id, body }: { id: string; body: OpportunityInput }) => send<Opportunity>("PUT", `/admin/opportunities/${id}`, body),
   deleteOpportunity: (id: string) => request<void>(`/admin/opportunities/${id}`, { method: "DELETE" }),
+
+  uploadCover: (id: string, image: Blob) => request<Opportunity>(`/admin/opportunities/${id}/image`, { method: "PUT", body: image, headers: { "Content-Type": "image/jpeg" } }),
+  removeCover: (id: string) => send<Opportunity>("DELETE", `/admin/opportunities/${id}/image`),
+  activity: () => request<{ items: AuditEntry[] }>("/admin/activity"),
+
+  institutions: () => request<{ items: Institution[]; total: number }>("/institutions"),
+  createInstitution: (b: InstitutionInput) => send<Institution>("POST", "/admin/institutions", b),
+  updateInstitution: ({ id, body }: { id: string; body: InstitutionInput }) => send<Institution>("PUT", `/admin/institutions/${id}`, body),
+  deleteInstitution: (id: string) => send<void>("DELETE", `/admin/institutions/${id}`),
+  stats: () => request<Stats>("/admin/stats"),
 
   users: () => request<{ items: AdminUser[] }>("/admin/users"),
   setRoles: (id: string, roles: string[]) => request<{ ok: true }>(`/admin/users/${id}/roles`, { method: "PUT", body: JSON.stringify({ roles }) }),

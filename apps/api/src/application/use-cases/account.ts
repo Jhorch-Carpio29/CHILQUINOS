@@ -1,7 +1,8 @@
 import type { Account, AccountInput } from "@chaski/contracts";
-import { MAX_AVATAR_BYTES, avatarUrl, canViewAvatar, detectImage } from "../../domain/avatar";
+import { avatarUrl, canViewAvatar } from "../../domain/avatar";
+import { readImage } from "../../domain/image";
 import { DomainError, notFound } from "../../domain/errors";
-import type { Hasher, UserRecord } from "../ports";
+import type { FileStorage, Hasher, StoredFile, UserRecord } from "../ports";
 
 export interface AccountRecord {
   name: string | null;
@@ -18,17 +19,6 @@ export interface AccountRepository {
   setAvatarKey(userId: string, key: string | null): Promise<void>;
   /** Devuelve un perfil de mentor publicado a revisión (cambió algo visible). */
   sendMentorToReview(userId: string): Promise<void>;
-}
-
-export interface StoredFile {
-  body: ReadableStream | Uint8Array;
-  contentType: string;
-}
-
-export interface FileStorage {
-  put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
-  get(key: string): Promise<StoredFile | null>;
-  delete(key: string): Promise<void>;
 }
 
 export class AccountService {
@@ -51,9 +41,7 @@ export class AccountService {
 
   async setAvatar(userId: string, bytes: Uint8Array) {
     const files = this.storage();
-    if (bytes.byteLength > MAX_AVATAR_BYTES) throw new DomainError("FILE_TOO_BIG", "La foto no puede pasar de 2 MB", 400);
-    const type = detectImage(bytes);
-    if (!type) throw new DomainError("FILE_TYPE", "Sube una imagen JPG, PNG o WebP", 400);
+    const type = readImage(bytes);
 
     const previous = (await this.record(userId)).avatarKey;
     const key = `avatars/${userId}/${this.hasher.id()}.${type.ext}`;

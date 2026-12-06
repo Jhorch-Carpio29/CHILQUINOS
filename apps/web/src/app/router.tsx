@@ -1,5 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { OPPORTUNITY_KINDS, type OpportunityKind } from "@chaski/contracts";
 import { Layout } from "../shared/Layout";
+import { NotFound } from "../shared/NotFound";
 import { HomePage } from "../features/HomePage";
 import { CatalogDetail, CatalogList } from "../features/catalog/CatalogPages";
 import { LoginPage } from "../features/auth/LoginPage";
@@ -11,16 +13,38 @@ import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { AdminPage } from "../features/admin/AdminPage";
 import { AccountPage } from "../features/account/AccountPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
+import { InstitutionsPage } from "../features/institutions/InstitutionsPage";
+import { ADMIN_TABS, type AdminTab } from "../features/admin/tabs";
 
 const root = createRootRoute({ component: Layout });
 const r = <P extends string>(path: P, component: () => React.JSX.Element) =>
   createRoute({ getParentRoute: () => root, path, component });
 
+// Declaradas aparte para que TypeScript infiera bien sus parámetros.
+const catalogRoute = createRoute({
+  getParentRoute: () => root,
+  path: "/convocatorias",
+  component: CatalogList,
+  validateSearch: (s: Record<string, unknown>): { tipo?: OpportunityKind } => {
+    const tipo = OPPORTUNITY_KINDS.find((k) => k === s.tipo);
+    return tipo ? { tipo } : {};
+  },
+});
+const adminRoute = createRoute({
+  getParentRoute: () => root,
+  path: "/admin",
+  component: AdminPage,
+  validateSearch: (s: Record<string, unknown>): { seccion?: AdminTab } => {
+    const seccion = ADMIN_TABS.find((t) => t === s.seccion);
+    return seccion ? { seccion } : {};
+  },
+});
+
 const routeTree = root.addChildren([
   r("/", HomePage),
   r("/inicio", DashboardPage),
   r("/perfil", AccountPage),
-  r("/convocatorias", CatalogList),
+  catalogRoute,
   r("/convocatorias/$id", CatalogDetail),
   r("/ingresar", LoginPage),
   r("/mentores", MentorList),
@@ -29,10 +53,11 @@ const routeTree = root.addChildren([
   r("/mi-ruta", RoutePage),
   r("/avisos", NotificationsPage),
   r("/autorizar", ConsentPage),
-  r("/admin", AdminPage),
+  adminRoute,
+  r("/instituciones", InstitutionsPage),
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({ routeTree, defaultNotFoundComponent: NotFound, scrollRestoration: true });
 declare module "@tanstack/react-router" {
   interface Register { router: typeof router }
 }

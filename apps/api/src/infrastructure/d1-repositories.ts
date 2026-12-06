@@ -1,6 +1,7 @@
 import type { Role } from "@chaski/contracts";
 import type {
   AuditLog,
+  AuditReader,
   Hasher,
   OtpRepository,
   SessionRepository,
@@ -8,7 +9,9 @@ import type {
   UserRepository,
 } from "../application/ports";
 import type { CatalogRepository, OpportunityRow } from "../application/use-cases/catalog";
-import type { OpportunityQuery } from "@chaski/contracts";
+import type { AuditEntry, OpportunityQuery } from "@chaski/contracts";
+import type { CoverRepository } from "../application/use-cases/covers";
+import { fileUrl } from "../domain/image";
 import { daysUntil } from "../domain/milestones";
 
 interface UserRow {
@@ -119,13 +122,26 @@ export class D1SessionRepository implements SessionRepository {
       .first<UserRow>();
     return row ? (await withRoles(this.db, [row]))[0] ?? null : null;
   }
+  async extend(tokenHash: string, expiresAt: string) {
+    await this.db.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ?").bind(expiresAt, tokenHash).run();
+  }
   async delete(tokenHash: string) {
     await this.db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
   }
 }
 
-export class D1AuditLog implements AuditLog {
+export class D1AuditLog implements AuditLog, AuditReader {
   constructor(private readonly db: D1Database, private readonly hasher: Hasher) {}
+  async recent(limit: number) {
+    const { results } = await this.db
+      .prepare(
+        `SELECT a.id, u.email AS actorEmail, a.action, a.entity, a.created_at AS createdAt
+         FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.created_at DESC LIMIT ?`,
+      )
+      .bind(limit)
+      .all<AuditEntry>();
+    return results;
+  }
   async record(e: { actorId: string | null; action: string; entity: string; entityId?: string; detail?: unknown }) {
     await this.db
       .prepare("INSERT INTO audit_log (id, actor_id, action, entity, entity_id, detail) VALUES (?, ?, ?, ?, ?, ?)")
@@ -148,6 +164,7 @@ interface OppDbRow {
   closes_at: string | null;
   source_url: string;
   verified_at: string;
+  image_key: string | null;
 }
 
 const mapOpp = (r: OppDbRow): OpportunityRow => ({
@@ -164,13 +181,22 @@ const mapOpp = (r: OppDbRow): OpportunityRow => ({
   closesAt: r.closes_at,
   sourceUrl: r.source_url,
   verifiedAt: r.verified_at,
+  imageUrl: fileUrl(r.image_key),
 });
 
 const SELECT_OPP = `SELECT o.*, i.name AS institution_name
   FROM opportunities o LEFT JOIN institutions i ON i.id = o.institution_id`;
 
-export class D1CatalogRepository implements CatalogRepository {
+export class D1CatalogRepository implements CatalogRepository, CoverRepository {
   constructor(private readonly db: D1Database) {}
+
+  async getImageKey(id: string) {
+    const r = await this.db.prepare("SELECT image_key FROM opportunities WHERE id = ?").bind(id).first<{ image_key: string | null }>();
+    return r ? r.image_key : undefined;
+  }
+  async setImageKey(id: string, key: string | null) {
+    await this.db.prepare("UPDATE opportunities SET image_key = ? WHERE id = ?").bind(key, id).run();
+  }
 
   async search(q: OpportunityQuery, now: Date) {
     const where: string[] = [];

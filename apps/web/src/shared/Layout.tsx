@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api/client";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useSession, STAFF_ROLES } from "../features/auth/useSession";
 import { useAccount } from "../features/account/useAccount";
@@ -8,22 +10,26 @@ import { Icon, type IconName } from "./ui/Icon";
 import { RoleBadges } from "./ui/RoleBadge";
 import { ROLE_INFO, mainRole } from "./roles";
 
-type NavTarget = "/inicio" | "/convocatorias" | "/mentores" | "/mi-ruta" | "/avisos" | "/admin" | "/perfil" | "/ser-mentor";
+type NavTarget = "/instituciones" | "/inicio" | "/convocatorias" | "/mentores" | "/mi-ruta" | "/avisos" | "/admin" | "/perfil" | "/ser-mentor";
 interface Item { to: NavTarget; label: string; icon: IconName }
 
 export function Layout() {
-  const { user, hasRole, logout } = useSession();
+  const { user, hasRole, onlyStaff, logout } = useSession();
   const { account, displayName } = useAccount();
   const [open, setOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => setOpen(false), [path]);
+  const notes = useQuery({ queryKey: ["notifications"], queryFn: api.notifications, enabled: hasRole("joven") });
+  const unread = notes.data?.items.filter((n) => !n.readAt).length ?? 0;
 
+  const manage = hasRole(...STAFF_ROLES) ? [{ to: "/admin", label: onlyStaff ? "Panel" : "Gestión", icon: "shield" } as const] : [];
   const items: Item[] = [
-    ...(user ? [{ to: "/inicio", label: "Mi espacio", icon: "home" } as const] : []),
+    ...(onlyStaff ? manage : user ? [{ to: "/inicio", label: "Mi espacio", icon: "home" } as const] : []),
     { to: "/convocatorias", label: "Convocatorias", icon: "calendar" },
+    { to: "/instituciones", label: "Instituciones", icon: "building" },
     { to: "/mentores", label: "Mentores", icon: "users" },
     ...(hasRole("joven") ? [{ to: "/mi-ruta", label: "Mi ruta", icon: "route" } as const] : []),
-    ...(hasRole(...STAFF_ROLES) ? [{ to: "/admin", label: "Gestión", icon: "shield" } as const] : []),
+    ...(onlyStaff ? [] : manage),
   ];
   const links = items.map((i) => (
     <Link key={i.to} to={i.to} className="nav-link" activeProps={{ className: "active" }}>
@@ -32,8 +38,8 @@ export function Layout() {
   ));
   const menuLinks: Item[] = [
     { to: "/perfil", label: "Mi perfil", icon: "user" },
-    { to: "/avisos", label: "Mis avisos", icon: "bell" },
-    { to: "/ser-mentor", label: "Perfil de mentor", icon: "users" },
+    ...(hasRole("joven") ? [{ to: "/avisos", label: "Mis avisos", icon: "bell" } as const] : []),
+    ...(hasRole("joven", "mentor") ? [{ to: "/ser-mentor", label: "Perfil de mentor", icon: "users" } as const] : []),
   ];
 
   return (
@@ -47,6 +53,12 @@ export function Layout() {
           <nav className="ml-4 hidden items-center gap-1 lg:flex">{links}</nav>
           <div className="ml-auto flex items-center gap-2">
             {!user && <Link to="/ingresar" className="btn">Ingresar</Link>}
+            {hasRole("joven") && (
+              <Link to="/avisos" className="relative rounded-full p-2 text-stone-600 hover:bg-stone-100" aria-label={`Mis avisos: ${unread} sin leer`}>
+                <Icon name="bell" />
+                {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>}
+              </Link>
+            )}
             <button
               className={`flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 p-1 px-2 hover:bg-stone-100 ${user ? "" : "lg:hidden"}`}
               aria-expanded={open}
@@ -84,8 +96,24 @@ export function Layout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
-      <footer className="border-t border-stone-200 bg-white py-8 pb-24 text-center text-sm text-stone-500">
-        <strong className="text-clay">Chaski</strong> · Hecho para los jóvenes de Chilcas, La Mar, Ayacucho
+      <footer className="border-t border-stone-200 bg-ink pb-24 pt-10 text-sm text-stone-400">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-[2fr_1fr_1fr]">
+          <div>
+            <p className="text-lg font-extrabold text-white">Chaski</p>
+            <p className="mt-2 max-w-xs">Hecho para los jóvenes de Chilcas, La Mar, Ayacucho, que quieren seguir estudiando. Gratis.</p>
+          </div>
+          <nav aria-label="Explorar" className="flex flex-col gap-2">
+            <p className="font-bold text-white">Explorar</p>
+            <Link to="/convocatorias" className="hover:text-white">Convocatorias y becas</Link>
+            <Link to="/instituciones" className="hover:text-white">Instituciones</Link>
+            <Link to="/mentores" className="hover:text-white">Mentores</Link>
+          </nav>
+          <nav aria-label="Tu cuenta" className="flex flex-col gap-2">
+            <p className="font-bold text-white">Tu cuenta</p>
+            {user ? <Link to="/perfil" className="hover:text-white">Mi perfil</Link> : <Link to="/ingresar" className="hover:text-white">Ingresar</Link>}
+          </nav>
+        </div>
+        <p className="mx-auto mt-8 max-w-6xl border-t border-white/10 px-4 pt-4 text-xs">Verifica siempre cada dato en su fuente oficial.</p>
       </footer>
       <ChatWidget />
     </div>

@@ -13,6 +13,10 @@ const PATHS = {
   flag: "M5 21V4M5 4h13l-2.5 4L18 12H5",
   book: "M12 6c-2-2-5-2-8-1v14c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1Zm0 0v14",
   arrow: "M5 12h14m-6-6 6 6-6 6",
+  check: "m5 12.5 4.5 4.5L19 7.5",
+  chart: "M4 20V4M4 20h16M8 20v-7M13 20V8M18 20v-10",
+  building: "M4 21V5l8-2v18M12 9l8 2v10M3 21h18M8 8v.01M8 12v.01M8 16v.01M16 14v.01M16 17v.01",
+  share: "M12 15V4m-4 4 4-4 4 4M5 13v7h14v-7",
 } as const;
 
 export type IconName = keyof typeof PATHS;

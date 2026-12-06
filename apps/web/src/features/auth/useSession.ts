@@ -10,6 +10,8 @@ export function useSession() {
     user,
     loading: q.isLoading,
     hasRole: (...roles: Role[]) => !!user && roles.some((r) => user.roles.includes(r)),
+    /** Cuenta de gestión sin vida de estudiante ni de mentor: no se le muestran esas pantallas. */
+    onlyStaff: !!user && user.roles.some((r) => STAFF_ROLES.includes(r)) && !user.roles.some((r) => r === "joven" || r === "mentor"),
     // Al cambiar de persona se descarta lo que quedó en caché de la anterior.
     refresh: () => qc.resetQueries(),
     logout: async () => {

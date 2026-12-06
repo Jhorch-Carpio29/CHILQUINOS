@@ -38,3 +38,7 @@ Solo `aprobado` aparece en listados y puede ser contactado.
 
 - `users.bio` (texto, opcional), `users.community` (comunidad o anexo, opcional), `users.avatar_key` (clave en R2).
 - La foto del mentor es la de su cuenta (`mentors.photo_url` queda sin uso).
+
+## Migración 0004 (afiches)
+
+- `opportunities.image_key` (clave en R2 `covers/{id}/…`).

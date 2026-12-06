@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+const webUrl = z.url({ protocol: /^https?$/ });
+
 /* ───────── Roles ───────── */
 export const ROLES = ["joven", "tutor", "mentor", "curador", "moderador", "admin"] as const;
 export const roleSchema = z.enum(ROLES);
@@ -59,7 +61,7 @@ export const institutionSchema = z.object({
   name: z.string().min(2).max(160),
   type: z.enum(["universidad", "instituto", "cetpro", "entidad", "otro"]),
   city: z.string().max(80),
-  website: z.url().nullable(),
+  website: webUrl.nullable(),
   description: z.string().max(2000).nullable(),
 });
 export type Institution = z.infer<typeof institutionSchema>;
@@ -78,9 +80,11 @@ export const opportunitySchema = z.object({
   costPenPerMonth: z.number().int().nonnegative().nullable(),
   opensAt: z.string().nullable(),
   closesAt: z.string().nullable(),
-  sourceUrl: z.url(),
+  sourceUrl: webUrl,
   verifiedAt: z.string(),
   status: z.enum(["vigente", "cerrada"]),
+  /** Afiche o foto (ruta del API). Se sube aparte. */
+  imageUrl: z.string().nullable(),
 });
 export type Opportunity = z.infer<typeof opportunitySchema>;
 
@@ -94,7 +98,7 @@ export const opportunityInputSchema = z.object({
   costPenPerMonth: z.number().int().nonnegative().nullable(),
   opensAt: z.iso.date().nullable(),
   closesAt: z.iso.date().nullable(),
-  sourceUrl: z.url(),
+  sourceUrl: webUrl,
 });
 export type OpportunityInput = z.infer<typeof opportunityInputSchema>;
 
@@ -198,6 +202,28 @@ export const chatResponseSchema = z.object({
   degraded: z.boolean(),
 });
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
+
+/* ───────── Actividad (auditoría) ───────── */
+export interface AuditEntry {
+  id: string;
+  actorEmail: string | null;
+  action: string;
+  entity: string;
+  createdAt: string;
+}
+
+/* ───────── Estadísticas del panel ───────── */
+export interface Stats {
+  users: { total: number; students: number; newThisWeek: number };
+  opportunities: { open: number; closingSoon: number };
+  mentors: { approved: number; pending: number };
+  follows: number;
+  emailsSent: number;
+  openReports: number;
+  /** Registros por día de los últimos 14 días, del más antiguo al más reciente. */
+  signups: { day: string; count: number }[];
+  mostFollowed: { id: string; title: string; follows: number }[];
+}
 
 /* ───────── Utilidades ───────── */
 export const listResponse = <T extends z.ZodType>(item: T) =>

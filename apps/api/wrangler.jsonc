@@ -9,7 +9,8 @@
   "vars": {
     "APP_ORIGIN": "https://chaski-web.chaski-chilcas.workers.dev",
     "MAIL_FROM": "Chaski <onboarding@resend.dev>",
-    "ENVIRONMENT": "production"
+    "ENVIRONMENT": "production",
+    "AI_GATEWAY": "chaski-ai"
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "chaski-db", "database_id": "e22f101a-fb97-4452-bfe1-df7769cf4399", "migrations_dir": "migrations" }

@@ -1,4 +1,4 @@
-import type { Role } from "@chaski/contracts";
+import type { AuditEntry, Role, Stats } from "@chaski/contracts";
 
 export interface UserRecord {
   id: string;
@@ -31,6 +31,7 @@ export interface OtpRepository {
 export interface SessionRepository {
   create(tokenHash: string, userId: string, expiresAt: string): Promise<void>;
   findUser(tokenHash: string, now: string): Promise<UserRecord | null>;
+  extend(tokenHash: string, expiresAt: string): Promise<void>;
   delete(tokenHash: string): Promise<void>;
 }
 
@@ -57,4 +58,23 @@ export interface RateLimiter {
 
 export interface AuditLog {
   record(entry: { actorId: string | null; action: string; entity: string; entityId?: string; detail?: unknown }): Promise<void>;
+}
+
+export interface StoredFile {
+  body: ReadableStream | Uint8Array;
+  contentType: string;
+}
+
+export interface FileStorage {
+  put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
+  get(key: string): Promise<StoredFile | null>;
+  delete(key: string): Promise<void>;
+}
+
+export interface AuditReader {
+  recent(limit: number): Promise<AuditEntry[]>;
+}
+
+export interface StatsReader {
+  overview(now: Date): Promise<Stats>;
 }

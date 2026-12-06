@@ -34,3 +34,21 @@ Compatibilidad: cambios incompatibles requieren `/v2`. Todo cambio de ruta actua
 | `PUT /v1/me/avatar` | sesión | Cuerpo binario JPG/PNG/WebP ≤ 2 MB |
 | `DELETE /v1/me/avatar` | sesión | Quita la foto |
 | `GET /v1/files/avatars/{userId}/{archivo}` | según la regla de ADR 0003 | Devuelve la imagen |
+
+## Afiches y actividad
+
+| Método y ruta | Quién | Descripción |
+|---|---|---|
+| `PUT /v1/admin/opportunities/{id}/image` | `catalog:write` | Sube el afiche (≤ 2 MB) |
+| `DELETE /v1/admin/opportunities/{id}/image` | `catalog:write` | Lo quita |
+| `GET /v1/files/covers/{id}/{archivo}` | público | Devuelve la imagen |
+| `GET /v1/admin/activity` | `audit:read` | Últimos 100 cambios |
+
+## Instituciones y resumen
+
+| Método y ruta | Quién | Descripción |
+|---|---|---|
+| `GET /v1/institutions` | público | Lista de instituciones |
+| `POST /v1/admin/institutions` | `catalog:write` | Crea una (el enlace solo puede ser `http` o `https`) |
+| `PUT/DELETE /v1/admin/institutions/{id}` | `catalog:write` | Edita o elimina; sus convocatorias quedan sin institución |
+| `GET /v1/admin/stats` | `users:manage` | Totales, registros por día y lo más seguido |

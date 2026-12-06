@@ -1,6 +1,6 @@
 import type { Opportunity, OpportunityInput, OpportunityQuery } from "@chaski/contracts";
 import type { AuditLog, Clock, Hasher } from "../ports";
-import { notFound } from "../../domain/errors";
+import { DomainError, notFound } from "../../domain/errors";
 import { statusFor } from "../../domain/milestones";
 
 export interface OpportunityRow extends Omit<Opportunity, "status"> {}
@@ -11,6 +11,12 @@ export interface CatalogRepository {
   insert(row: OpportunityRow): Promise<void>;
   update(row: OpportunityRow): Promise<void>;
   remove(id: string): Promise<void>;
+}
+
+function assertDates({ opensAt, closesAt }: OpportunityInput) {
+  if (opensAt && closesAt && closesAt < opensAt) {
+    throw new DomainError("BAD_DATES", "La fecha de cierre no puede ser anterior a la de apertura", 400);
+  }
 }
 
 export class CatalogService {
@@ -38,10 +44,12 @@ export class CatalogService {
   }
 
   async create(actorId: string, input: OpportunityInput) {
+    assertDates(input);
     const row: OpportunityRow = {
       id: this.hasher.id(),
       ...input,
       institutionName: null,
+      imageUrl: null,
       verifiedAt: this.clock.now().toISOString(),
     };
     await this.repo.insert(row);
@@ -50,6 +58,7 @@ export class CatalogService {
   }
 
   async update(actorId: string, id: string, input: OpportunityInput) {
+    assertDates(input);
     const current = await this.repo.get(id);
     if (!current) throw notFound("Convocatoria no encontrada");
     await this.repo.update({

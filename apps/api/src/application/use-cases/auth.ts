@@ -12,7 +12,8 @@ import type {
 } from "../ports";
 
 export const OTP_TTL_MINUTES = 10;
-export const SESSION_TTL_DAYS = 30;
+/** Se renueva en cada visita: quien usa la web no vuelve a pedir código. */
+export const SESSION_TTL_DAYS = 90;
 const MAX_ATTEMPTS = 5;
 
 export interface AuthDeps {
@@ -82,15 +83,26 @@ export class AuthService {
     return this.deps.sessions.findUser(hash, this.deps.clock.now().toISOString());
   }
 
+  /** Corre el vencimiento de una sesión válida. */
+  async renew(token: string): Promise<void> {
+    const { hasher, sessions, clock } = this.deps;
+    await sessions.extend(await hasher.sha256(token), plus(clock.now(), SESSION_TTL_DAYS * 86_400_000));
+  }
+
   async logout(token: string | undefined): Promise<void> {
     if (!token) return;
     await this.deps.sessions.delete(await this.deps.hasher.sha256(token));
   }
 
+  /**
+   * Los correos configurados son solo administradores. El resto empieza como estudiante,
+   * y desde entonces mandan los roles que decida el admin (no se vuelven a agregar solos).
+   */
   private async ensureRoles(user: UserRecord, email: string): Promise<UserRecord> {
-    const wanted: Role[] = this.deps.adminEmails.includes(email) ? ["admin", "joven"] : ["joven"];
-    const missing = wanted.filter((r) => !user.roles.includes(r));
-    for (const role of missing) await this.deps.users.addRole(user.id, role);
-    return missing.length ? { ...user, roles: [...new Set([...user.roles, ...missing])] } : user;
+    const isOwner = this.deps.adminEmails.includes(email);
+    const role: Role | null = isOwner ? (user.roles.includes("admin") ? null : "admin") : user.roles.length ? null : "joven";
+    if (!role) return user;
+    await this.deps.users.addRole(user.id, role);
+    return { ...user, roles: [...new Set([...user.roles, role])] };
   }
 }

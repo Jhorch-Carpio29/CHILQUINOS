@@ -2,6 +2,9 @@ import type { Context } from "hono";
 import { AccountService } from "./application/use-cases/account";
 import { AuthService } from "./application/use-cases/auth";
 import { CatalogService } from "./application/use-cases/catalog";
+import { InstitutionService } from "./application/use-cases/institutions";
+import { D1InstitutionRepository, D1StatsReader } from "./infrastructure/d1-panel";
+import { CoverService } from "./application/use-cases/covers";
 import { ChatService } from "./application/use-cases/chat";
 import { FollowService, type NotifyMessage } from "./application/use-cases/follows";
 import { MentorService } from "./application/use-cases/mentors";
@@ -27,6 +30,7 @@ export interface Bindings {
   KV: KVNamespace;
   AI: Ai;
   FILES?: R2Bucket;
+  AI_GATEWAY?: string;
   NOTIFY: Queue<NotifyMessage>;
   APP_ORIGIN: string;
   MAIL_FROM: string;
@@ -54,6 +58,7 @@ function compose(env: Bindings): Services {
 
   const catalog = new CatalogService(catalogRepo, clock, webHasher, audit);
   const profileRepo = new D1ProfileRepository(env.DB);
+  const files = env.FILES ? new R2Storage(env.FILES) : null;
 
   return {
     users,
@@ -71,11 +76,15 @@ function compose(env: Bindings): Services {
       adminEmails: (env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
     }),
     catalog,
-    accounts: new AccountService(new D1AccountRepository(env.DB), env.FILES ? new R2Storage(env.FILES) : null, webHasher),
+    accounts: new AccountService(new D1AccountRepository(env.DB), files, webHasher),
+    covers: new CoverService(catalogRepo, files, webHasher, audit),
+    activity: audit,
+    institutions: new InstitutionService(new D1InstitutionRepository(env.DB), webHasher, audit),
+    stats: new D1StatsReader(env.DB),
     profiles: new ProfileService(profileRepo, catalog, mailer, clock, webHasher, env.APP_ORIGIN),
     follows: new FollowService(new D1FollowRepository(env.DB), env.NOTIFY, mailer, clock, webHasher, env.APP_ORIGIN),
     mentors: new MentorService(new D1MentorRepository(env.DB), profileRepo, users, clock, webHasher, audit),
-    chat: new ChatService(catalogRepo, new WorkersAi(env.AI), clock),
+    chat: new ChatService(catalogRepo, new WorkersAi(env.AI, env.AI_GATEWAY), clock),
   };
 }
 

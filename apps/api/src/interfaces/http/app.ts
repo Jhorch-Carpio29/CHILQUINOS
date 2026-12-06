@@ -15,11 +15,22 @@ import { DomainError, tooMany } from "../../domain/errors";
 import { need, type Env, type Services } from "./context";
 import { account } from "./routes/account";
 import { community } from "./routes/community";
+import { panel } from "./routes/panel";
 import { avatarUrl } from "../../domain/avatar";
 
 export type { Services } from "./context";
 
 const COOKIE = "chaski_session";
+
+function rememberSession(c: Context<Env>, token: string) {
+  setCookie(c, COOKIE, token, {
+    httpOnly: true,
+    secure: c.get("s").secureCookies,
+    sameSite: "Lax",
+    path: "/",
+    maxAge: SESSION_TTL_DAYS * 86_400,
+  });
+}
 
 export function createApp(build: (c: Context) => Services) {
   const app = new Hono<Env>();
@@ -45,22 +56,28 @@ export function createApp(build: (c: Context) => Services) {
 
   /* ── Auth ── */
   v1.post("/auth/request-otp", zValidator("json", requestOtpSchema), async (c) => {
+    // Límite por origen: evita que alguien agote la cuota diaria de correos probando muchas direcciones.
+    // Es amplio porque en un colegio muchas personas comparten la misma IP.
+    const ip = c.req.header("cf-connecting-ip") ?? "local";
+    if (!(await c.get("s").limiter.hit(`otp-ip:${ip}`, 30, 3600))) throw tooMany("Demasiados códigos pedidos desde esta red");
     await c.get("s").auth.requestOtp(c.req.valid("json").email);
     return c.json({ ok: true });
   });
   v1.post("/auth/verify-otp", zValidator("json", verifyOtpSchema), async (c) => {
     const { email, code } = c.req.valid("json");
     const { token, user } = await c.get("s").auth.verifyOtp(email, code);
-    setCookie(c, COOKIE, token, {
-      httpOnly: true,
-      secure: c.get("s").secureCookies,
-      sameSite: "Lax",
-      path: "/",
-      maxAge: SESSION_TTL_DAYS * 86_400,
-    });
+    rememberSession(c, token);
     return c.json({ user });
   });
-  v1.get("/auth/session", (c) => c.json({ user: c.get("user") }));
+  v1.get("/auth/session", async (c) => {
+    const user = c.get("user");
+    const token = getCookie(c, COOKIE);
+    if (user && token) {
+      await c.get("s").auth.renew(token);
+      rememberSession(c, token);
+    }
+    return c.json({ user });
+  });
   v1.post("/auth/logout", async (c) => {
     await c.get("s").auth.logout(getCookie(c, COOKIE));
     deleteCookie(c, COOKIE, { path: "/" });
@@ -81,6 +98,7 @@ export function createApp(build: (c: Context) => Services) {
     c.json(await c.get("s").catalog.update(c.get("user")!.id, c.req.param("id") ?? "", c.req.valid("json"))),
   );
   v1.delete("/admin/opportunities/:id", need("catalog:write"), async (c) => {
+    await c.get("s").covers.remove(c.req.param("id") ?? "");
     await c.get("s").catalog.remove(c.get("user")!.id, c.req.param("id") ?? "");
     return c.body(null, 204);
   });
@@ -119,6 +137,7 @@ export function createApp(build: (c: Context) => Services) {
 
   v1.route("/", community);
   v1.route("/", account);
+  v1.route("/", panel);
   app.route("/v1", v1);
   app.notFound((c) => c.json({ error: { code: "NOT_FOUND", message: "Ruta no encontrada" } }, 404));
   return app;

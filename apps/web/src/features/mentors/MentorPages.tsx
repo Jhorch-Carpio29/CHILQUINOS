@@ -2,27 +2,39 @@ import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Avatar } from "../../shared/ui/Avatar";
-import { PageHeader } from "../../shared/ui/PageHeader";
+import { Banner } from "../../shared/ui/Banner";
+import { Reveal } from "../../shared/ui/Reveal";
 import { api } from "../../api/client";
 import { useSession } from "../auth/useSession";
 
 export function MentorList() {
   const list = useQuery({ queryKey: ["mentors"], queryFn: api.mentors });
+  const [q, setQ] = useState("");
+  const plain = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const items = list.data?.items.filter((m) => plain(`${m.displayName} ${m.career} ${m.institution} ${m.city} ${m.helpsWith.join(" ")}`).includes(plain(q))) ?? [];
   return (
     <div>
-      <PageHeader title="Mentores de Chilcas" subtitle="Paisanos que ya recorrieron el camino." action={<Link to="/ser-mentor" className="btn-ghost">Quiero ser mentor</Link>} />
+      <Banner tone="emerald" title="Mentores de Chilcas" subtitle="Paisanos que ya recorrieron el camino y quieren ayudarte.">
+        <Link to="/ser-mentor" className="inline-flex rounded-2xl bg-white px-5 py-3 font-bold text-emerald-800 transition hover:scale-105">Quiero ser mentor</Link>
+      </Banner>
+      {(list.data?.items.length ?? 0) > 0 && (
+        <input className="input mt-5 max-w-sm" aria-label="Buscar mentor" placeholder="Buscar por carrera, institución o ciudad" value={q} onChange={(e) => setQ(e.target.value)} />
+      )}
+      {q && items.length === 0 && <p className="mt-6 text-stone-500">Ningún mentor coincide con "{q}".</p>}
       {list.data?.items.length === 0 && (
         <p className="mt-6 rounded-xl bg-amber-50 p-4 text-stone-600">Todavía no hay mentores publicados. ¿Quieres ser el primero?</p>
       )}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {list.data?.items.map((m) => (
-          <Link key={m.id} to="/mentores/$id" params={{ id: m.id }} className="card-link flex flex-col items-center text-center">
+        {items.map((m, i) => (
+          <Reveal key={m.id} delay={(i % 3) * 90} className="grid">
+          <Link to="/mentores/$id" params={{ id: m.id }} className="card-link flex flex-col items-center text-center">
             <Avatar src={m.photoUrl} name={m.displayName} size="lg" className="ring-4 ring-emerald-100" />
             <h3 className="mt-3 text-lg font-bold">{m.displayName}</h3>
             <p className="text-sm font-semibold text-emerald-800">{m.career}</p>
             <p className="text-xs text-stone-500">{m.institution} · {m.city}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-1">{m.helpsWith.slice(0, 3).map((h) => <span key={h} className="chip">{h}</span>)}</div>
           </Link>
+          </Reveal>
         ))}
       </div>
     </div>

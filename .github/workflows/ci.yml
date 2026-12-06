@@ -1,0 +1,64 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  publicar:
+    # Solo lo que llega a main y ya pasó las verificaciones.
+    if: github.event_name == 'push'
+    needs: verificar
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publicar
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_ACCOUNT_ID: f658bf61038197029eb3fc3f71c13110
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - name: Falta el token de Cloudflare
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::warning::No se publicó. Agrega el secreto CLOUDFLARE_API_TOKEN (ver docs/despliegue.md)."
+      - uses: actions/checkout@v4
+        if: env.HAS_TOKEN == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_TOKEN == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: env.HAS_TOKEN == 'true'
+      - name: Migraciones de la base de datos
+        if: env.HAS_TOKEN == 'true'
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler d1 migrations apply chaski-db --remote
+      - name: Publicar API
+        if: env.HAS_TOKEN == 'true'
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy
+      - name: Publicar web
+        if: env.HAS_TOKEN == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run deploy -w @chaski/web

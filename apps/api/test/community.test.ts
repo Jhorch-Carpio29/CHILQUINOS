@@ -14,7 +14,7 @@ const hasher: Hasher = { sha256: async (v) => v, randomToken: () => "t", randomD
 
 const opp = (o: Partial<Opportunity>): Opportunity => ({
   id: "o", kind: "curso", title: "Curso", summary: "", requirements: null, institutionId: null, institutionName: null,
-  city: null, costPenPerMonth: null, opensAt: null, closesAt: null, sourceUrl: "https://x.pe", verifiedAt: "", status: "vigente", ...o,
+  city: null, costPenPerMonth: null, opensAt: null, closesAt: null, sourceUrl: "https://x.pe", verifiedAt: "", status: "vigente", imageUrl: null, ...o,
 });
 const profile = (p: Partial<Profile>): Profile => ({
   birthYear: 2000, schoolYear: null, interests: [], monthlyBudgetPen: null, wantsToLeave: null,

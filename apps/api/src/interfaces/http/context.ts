@@ -6,13 +6,19 @@ import type { ChatService } from "../../application/use-cases/chat";
 import type { FollowService } from "../../application/use-cases/follows";
 import type { MentorService } from "../../application/use-cases/mentors";
 import type { ProfileService } from "../../application/use-cases/profile";
-import type { AuditLog, RateLimiter, UserRecord, UserRepository } from "../../application/ports";
+import type { CoverService } from "../../application/use-cases/covers";
+import type { InstitutionService } from "../../application/use-cases/institutions";
+import type { AuditLog, AuditReader, RateLimiter, StatsReader, UserRecord, UserRepository } from "../../application/ports";
 import { forbidden, unauthorized } from "../../domain/errors";
 import { can, type Permission } from "../../domain/permissions";
 
 export interface Services {
   auth: AuthService;
   accounts: AccountService;
+  covers: CoverService;
+  activity: AuditReader;
+  institutions: InstitutionService;
+  stats: StatsReader;
   catalog: CatalogService;
   chat: ChatService;
   profiles: ProfileService;

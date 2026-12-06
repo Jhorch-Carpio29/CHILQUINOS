@@ -1,4 +1,4 @@
-import type { FileStorage } from "../application/use-cases/account";
+import type { FileStorage } from "../application/ports";
 
 export class R2Storage implements FileStorage {
   constructor(private readonly bucket: R2Bucket) {}

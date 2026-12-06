@@ -1,0 +1,79 @@
+import type { Institution, Stats } from "@chaski/contracts";
+import type { StatsReader } from "../application/ports";
+import type { InstitutionRepository } from "../application/use-cases/institutions";
+
+export class D1InstitutionRepository implements InstitutionRepository {
+  constructor(private readonly db: D1Database) {}
+
+  async list() {
+    return (await this.db.prepare("SELECT * FROM institutions ORDER BY name LIMIT 300").all<Institution>()).results;
+  }
+  get(id: string) {
+    return this.db.prepare("SELECT * FROM institutions WHERE id = ?").bind(id).first<Institution>();
+  }
+  async upsert(i: Institution) {
+    await this.db
+      .prepare(
+        `INSERT INTO institutions (id, name, type, city, website, description) VALUES (?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET name=excluded.name, type=excluded.type, city=excluded.city,
+           website=excluded.website, description=excluded.description`,
+      )
+      .bind(i.id, i.name, i.type, i.city, i.website, i.description)
+      .run();
+  }
+  async remove(id: string) {
+    await this.db.prepare("DELETE FROM institutions WHERE id = ?").bind(id).run();
+  }
+}
+
+const day = (d: Date, offset: number) => new Date(d.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+
+export class D1StatsReader implements StatsReader {
+  constructor(private readonly db: D1Database) {}
+
+  async overview(now: Date): Promise<Stats> {
+    const today = day(now, 0);
+    const totals = await this.db
+      .prepare(
+        `SELECT
+          (SELECT COUNT(*) FROM users) AS users,
+          (SELECT COUNT(*) FROM user_roles WHERE role = 'joven') AS students,
+          (SELECT COUNT(*) FROM users WHERE substr(created_at,1,10) > ?1) AS newThisWeek,
+          (SELECT COUNT(*) FROM opportunities WHERE closes_at IS NULL OR closes_at >= ?2) AS open,
+          (SELECT COUNT(*) FROM opportunities WHERE closes_at >= ?2 AND closes_at <= ?3) AS closingSoon,
+          (SELECT COUNT(*) FROM mentors WHERE status = 'aprobado') AS approved,
+          (SELECT COUNT(*) FROM mentors WHERE status = 'pendiente') AS pending,
+          (SELECT COUNT(*) FROM follows) AS follows,
+          (SELECT COUNT(*) FROM notifications WHERE emailed_at IS NOT NULL) AS emailsSent,
+          (SELECT COUNT(*) FROM reports WHERE status = 'abierto') AS openReports`,
+      )
+      .bind(day(now, -7), today, day(now, 10))
+      .first<Record<string, number>>();
+    const t = (key: string) => totals?.[key] ?? 0;
+
+    const perDay = await this.db
+      .prepare("SELECT substr(created_at,1,10) AS day, COUNT(*) AS count FROM users WHERE substr(created_at,1,10) > ? GROUP BY 1")
+      .bind(day(now, -14))
+      .all<{ day: string; count: number }>();
+    const mostFollowed = await this.db
+      .prepare(
+        `SELECT o.id, o.title, COUNT(*) AS follows FROM follows f JOIN opportunities o ON o.id = f.opportunity_id
+         GROUP BY o.id ORDER BY follows DESC LIMIT 5`,
+      )
+      .all<{ id: string; title: string; follows: number }>();
+
+    return {
+      users: { total: t("users"), students: t("students"), newThisWeek: t("newThisWeek") },
+      opportunities: { open: t("open"), closingSoon: t("closingSoon") },
+      mentors: { approved: t("approved"), pending: t("pending") },
+      follows: t("follows"),
+      emailsSent: t("emailsSent"),
+      openReports: t("openReports"),
+      signups: Array.from({ length: 14 }, (_, i) => {
+        const d = day(now, i - 13);
+        return { day: d, count: perDay.results.find((r) => r.day === d)?.count ?? 0 };
+      }),
+      mostFollowed: mostFollowed.results,
+    };
+  }
+}

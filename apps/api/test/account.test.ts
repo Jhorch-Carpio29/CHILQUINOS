@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { AccountService, type AccountRecord, type AccountRepository, type FileStorage } from "../src/application/use-cases/account";
-import type { Hasher, UserRecord } from "../src/application/ports";
-import { canViewAvatar, detectImage } from "../src/domain/avatar";
+import { AccountService, type AccountRecord, type AccountRepository } from "../src/application/use-cases/account";
+import type { FileStorage, Hasher, UserRecord } from "../src/application/ports";
+import { canViewAvatar } from "../src/domain/avatar";
+import { detectImage } from "../src/domain/image";
 
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 let n = 0;

@@ -12,6 +12,7 @@ function setup(adminEmails: string[] = []) {
   const users = new Map<string, UserRecord>();
   const otps: { id: string; email: string; codeHash: string; expiresAt: string; used: boolean; attempts: number }[] = [];
   const sessions = new Map<string, string>();
+  const extended: [string, string][] = [];
   const sent: { to: string; code: string }[] = [];
   let now = new Date("2026-12-05T12:00:00Z");
   let n = 0;
@@ -44,6 +45,7 @@ function setup(adminEmails: string[] = []) {
   const sessionRepo: SessionRepository = {
     create: async (hash, userId) => void sessions.set(hash, userId),
     findUser: async (hash) => (sessions.has(hash) ? users.get(sessions.get(hash)!) ?? null : null),
+    extend: async (hash, expiresAt) => void extended.push([hash, expiresAt]),
     delete: async (hash) => void sessions.delete(hash),
   };
   const hasher: Hasher = {
@@ -62,7 +64,7 @@ function setup(adminEmails: string[] = []) {
     limiter: { hit: async () => ++hits <= 3 },
     adminEmails,
   });
-  return { svc, sent, setNow: (d: Date) => (now = d), setDigits: (d: string) => (digits = d) };
+  return { svc, sent, extended, users, setNow: (d: Date) => (now = d), setDigits: (d: string) => (digits = d) };
 }
 
 describe("AuthService", () => {
@@ -79,7 +81,17 @@ describe("AuthService", () => {
     const { svc } = setup(["boss@mail.com"]);
     await svc.requestOtp("boss@mail.com");
     const { user } = await svc.verifyOtp("boss@mail.com", "123456");
-    expect(user.roles).toContain("admin");
+    expect(user.roles).toEqual(["admin"]);
+  });
+
+  it("no vuelve a agregar el rol de estudiante a quien el admin se lo cambió", async () => {
+    const { svc, setDigits, users } = setup();
+    await svc.requestOtp("c@mail.com");
+    const first = await svc.verifyOtp("c@mail.com", "123456");
+    users.get(first.user.id)!.roles = ["curador"];
+    setDigits("222222");
+    await svc.requestOtp("c@mail.com");
+    expect((await svc.verifyOtp("c@mail.com", "222222")).user.roles).toEqual(["curador"]);
   });
 
   it("rechaza código incorrecto, vencido o reutilizado", async () => {
@@ -91,6 +103,12 @@ describe("AuthService", () => {
     await svc.requestOtp("b@mail.com").catch(() => {});
     setNow(new Date("2026-12-05T12:11:00Z"));
     await expect(svc.verifyOtp("b@mail.com", "123456")).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("renueva la sesión 90 días desde la última visita", async () => {
+    const { svc, extended } = setup();
+    await svc.renew("tok");
+    expect(extended).toEqual([["h(tok)", "2027-03-05T12:00:00.000Z"]]);
   });
 
   it("limita las solicitudes de código", async () => {

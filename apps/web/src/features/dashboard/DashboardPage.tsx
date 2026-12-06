@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, Navigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Avatar } from "../../shared/ui/Avatar";
@@ -10,6 +10,7 @@ import { SignInPrompt } from "../../shared/SignInPrompt";
 import { closingLabel } from "../../shared/dates";
 import { useSession } from "../auth/useSession";
 import { useAccount } from "../account/useAccount";
+import { FollowedList, ProfileProgress } from "./StudentExtras";
 
 type Target = "/mi-ruta" | "/avisos" | "/convocatorias" | "/ser-mentor" | "/admin";
 
@@ -90,12 +91,12 @@ function UsersSection() {
 }
 
 export function DashboardPage() {
-  const { user, loading, hasRole } = useSession();
+  const { user, loading, hasRole, onlyStaff } = useSession();
   const { account, displayName } = useAccount();
   if (loading) return <p>Cargando…</p>;
   if (!user) return <SignInPrompt text="Ingresa para ver tu espacio." />;
+  if (onlyStaff) return <Navigate to="/admin" replace />;
   const role = ROLE_INFO[mainRole(user.roles)];
-  const incomplete = account && (!account.name || (account.photosEnabled && !account.avatarUrl));
   return (
     <div className="space-y-8">
       <section className={`flex flex-col items-center gap-4 rounded-3xl text-center sm:flex-row sm:text-left bg-gradient-to-br ${role.band} p-6 text-white sm:p-8`}>
@@ -107,12 +108,9 @@ export function DashboardPage() {
         </div>
         <Link to="/perfil" className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-ink hover:bg-amber-50">Editar perfil</Link>
       </section>
-      {incomplete && (
-        <Link to="/perfil" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
-          Completa tu perfil con tu nombre{account.photosEnabled && " y una foto"}. <Icon name="arrow" />
-        </Link>
-      )}
+      {hasRole("joven") && account && <ProfileProgress account={account} />}
       {hasRole("joven") && <StudentSection />}
+      {hasRole("joven") && <FollowedList />}
       {hasRole("mentor") && <MentorSection />}
       {hasRole("admin", "curador") && <CatalogSection />}
       {hasRole("admin", "moderador") && <ModerationSection />}

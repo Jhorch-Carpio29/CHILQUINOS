@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Navigate, useNavigate } from "@tanstack/react-router";
 import { api } from "../../api/client";
 import { useSession } from "./useSession";
 
 export function LoginPage() {
   const nav = useNavigate();
-  const { refresh } = useSession();
+  const { user, refresh } = useSession();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -17,6 +17,9 @@ export function LoginPage() {
     setError("");
     try { await fn(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
+
+  // Quien ya tiene la sesión abierta entra directo, sin pedir código.
+  if (user && step === "email") return <Navigate to="/inicio" />;
 
   return (
     <div className="card mx-auto grid max-w-4xl overflow-hidden p-0 md:grid-cols-2">
@@ -31,7 +34,7 @@ export function LoginPage() {
       </div>
       <div className="p-8">
         <h1 className="text-2xl font-extrabold">Ingresa a Chaski</h1>
-        <p className="mt-1 text-sm text-stone-600">Sin contraseñas: te enviamos un código a tu correo.</p>
+        <p className="mt-1 text-sm text-stone-600">Sin contraseñas. El código solo se pide la primera vez en cada celular o computadora; después entras directo.</p>
         {step === "email" ? (
           <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.requestOtp(email); setStep("code"); }); }}>
             <label className="block text-sm font-semibold" htmlFor="email">Tu correo</label>

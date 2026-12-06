@@ -17,7 +17,7 @@
 | Mentor | Chilcasino verificado con perfil público completo. |
 | Curador | Mantiene el catálogo y las convocatorias con su fuente. |
 | Moderador | Aprueba mentores y atiende reportes. |
-| Administrador | Control total. Hereda todos los permisos. En la práctica, el creador del sistema cumple todos los roles. |
+| Administrador | Control total. Hereda todos los permisos. La cuenta del creador es solo administradora: no recibe avisos de estudiante. |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -139,6 +139,8 @@ lo que corresponde a su rol (estudiante, mentor, tutor, curador, moderador, admi
 4. La foto de un estudiante solo la ven esa persona y el administrador; la de un mentor es pública solo si está aprobado.
 5. Si un mentor publicado cambia su foto, su perfil vuelve a revisión.
 6. Un admin no puede quitarse a sí mismo el rol admin.
+7. Quien gestiona el catálogo puede adjuntar un afiche (JPG, PNG o WebP) a cada convocatoria; es público.
+8. El admin ve un registro de quién hizo cada cambio importante.
 
 ### Fuera de alcance del MVP
 Tutorías con IA y modo offline completo (fase posterior), fondo de becas, pagos, mensajería propia entre jóvenes y mentores.

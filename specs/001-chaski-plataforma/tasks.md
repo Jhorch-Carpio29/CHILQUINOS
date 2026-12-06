@@ -50,7 +50,7 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T030 Migraciones remotas y secretos (`ADMIN_EMAILS`, `RESEND_API_KEY`, `MAIL_WEBHOOK_URL`, `MAIL_WEBHOOK_SECRET`)
 - [x] T031 Crear repositorio local, primer commit y publicar en GitHub (`Jhorch-Carpio29/CHILQUINOS`)
 - [x] T032 Envío real probado con el puente de Gmail (Apps Script, 100 destinatarios/día); Resend queda de respaldo
-- [ ] T033 Crear AI Gateway `chaski-ai` y enrutar el chat por él
+- [x] T033 Crear AI Gateway `chaski-ai` (sin guardar mensajes) y enrutar el chat por él
 
 ## Fase 7 — Perfiles, fotos e interfaz por rol (US8)
 - [x] T034 API: migración 0003, cuenta propia y puerto `FileStorage` con R2
@@ -58,3 +58,20 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T036 Web: sistema de diseño, cabecera con avatar y navegación por rol
 - [x] T037 Web: `/inicio` por rol y `/perfil` con subida de foto
 - [x] T038 R2 activado, bucket privado `chaski-files` creado y API desplegada con el binding
+
+## Fase 8 — Pulido
+- [x] T039 Afiches de convocatorias en R2, requisitos y validación de fechas
+- [x] T040 Buscador de mentores, contador de avisos, página 404, filtro de cerradas
+- [x] T041 Registro de actividad para el admin
+- [x] T042 Límite de códigos por origen y cabeceras de seguridad
+- [x] T043 CI en GitHub Actions y documento de arquitectura
+- [x] T044 Catálogo de instituciones: página pública, gestión y selector en convocatorias
+- [x] T045 Sesión que se renueva en cada visita (90 días)
+- [x] T046 Páginas públicas animadas (respetan "menos movimiento") y filtro en la dirección
+
+## Fase 9 — Panel profesional y entrega continua
+- [x] T047 Cuenta administradora solo como administrador (migración 0005)
+- [x] T048 Resumen con estadísticas, secciones del panel en la dirección y navegación según el rol
+- [x] T049 Confirmaciones y avisos propios, siluetas de carga y pie de página
+- [x] T050 Avance del perfil, "Mis fechas", vista por fecha y botón compartir
+- [ ] T051 Publicación automática desde GitHub (flujo listo; falta el secreto `CLOUDFLARE_API_TOKEN`)

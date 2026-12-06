@@ -27,3 +27,24 @@ h1, h2, h3 { text-wrap: balance; }
   .nav-link { @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-stone-600 transition hover:bg-stone-100 hover:text-ink; }
   .nav-link.active { @apply bg-clay-soft text-clay; }
 }
+
+/* ───────── Movimiento de las páginas públicas ───────── */
+@keyframes float { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(14px, -26px) scale(1.06); } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes gradient { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(245 158 11 / 0.55); } 70%, 100% { box-shadow: 0 0 0 16px rgb(245 158 11 / 0); } }
+
+.bubble { position: absolute; border-radius: 9999px; pointer-events: none; animation: float 9s ease-in-out infinite; }
+.bob { animation: bob 5s ease-in-out infinite; }
+.rise { animation: rise 0.6s ease-out both; }
+.living-gradient { background-size: 220% 220%; animation: gradient 14s ease infinite; }
+.pulse-ring { animation: ring 2.4s ease-out infinite; }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal.shown { opacity: 1; transform: none; }
+
+/* Quien pide menos movimiento en su equipo ve todo quieto. */
+@media (prefers-reduced-motion: reduce) {
+  .bubble, .bob, .rise, .living-gradient, .pulse-ring { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}

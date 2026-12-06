@@ -73,7 +73,7 @@ export function ChatWidget() {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Abrir asistente de chat"
-        className="fixed bottom-5 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-clay text-2xl text-white shadow-xl transition hover:scale-105 hover:bg-clay-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-sun"
+        className={`${open ? "" : "pulse-ring"} fixed bottom-5 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-clay text-2xl text-white shadow-xl transition hover:scale-105 hover:bg-clay-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-sun`}
       >
         🤖
       </button>
