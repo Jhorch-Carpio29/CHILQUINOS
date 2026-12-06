@@ -1,0 +1,91 @@
+import type { Role } from "@chaski/contracts";
+import { tooMany, unauthorized } from "../../domain/errors";
+import type {
+  Clock,
+  Hasher,
+  Mailer,
+  OtpRepository,
+  RateLimiter,
+  SessionRepository,
+  UserRecord,
+  UserRepository,
+} from "../ports";
+
+export const OTP_TTL_MINUTES = 10;
+export const SESSION_TTL_DAYS = 30;
+const MAX_ATTEMPTS = 5;
+
+export interface AuthDeps {
+  users: UserRepository;
+  otps: OtpRepository;
+  sessions: SessionRepository;
+  mailer: Mailer;
+  clock: Clock;
+  hasher: Hasher;
+  limiter: RateLimiter;
+  /** Correos que reciben automáticamente el rol admin. */
+  adminEmails: string[];
+}
+
+const plus = (d: Date, ms: number) => new Date(d.getTime() + ms).toISOString();
+
+export class AuthService {
+  constructor(private readonly deps: AuthDeps) {}
+
+  async requestOtp(rawEmail: string): Promise<void> {
+    const email = rawEmail.trim().toLowerCase();
+    const { limiter, hasher, otps, mailer, clock } = this.deps;
+    if (!(await limiter.hit(`otp:${email}`, 3, 600))) throw tooMany();
+
+    const code = hasher.randomDigits(6);
+    const codeHash = await hasher.sha256(`${email}:${code}`);
+    await otps.create(email, codeHash, plus(clock.now(), OTP_TTL_MINUTES * 60_000));
+    await mailer.sendOtp(email, code);
+  }
+
+  async verifyOtp(rawEmail: string, code: string): Promise<{ token: string; user: UserRecord }> {
+    const email = rawEmail.trim().toLowerCase();
+    const { otps, hasher, clock, users, sessions } = this.deps;
+    const now = clock.now();
+
+    const active = await otps.findActive(email, now.toISOString());
+    if (!active || active.attempts >= MAX_ATTEMPTS) throw unauthorized("Código inválido o vencido");
+
+    const candidate = await hasher.sha256(`${email}:${code}`);
+    if (candidate !== active.codeHash) {
+      await otps.incrementAttempts(active.id);
+      throw unauthorized("Código inválido o vencido");
+    }
+    await otps.markUsed(active.id, now.toISOString());
+
+    let user = await users.findByEmail(email);
+    if (!user) user = await users.create(email);
+    user = await this.ensureRoles(user, email);
+
+    const token = hasher.randomToken();
+    await sessions.create(
+      await hasher.sha256(token),
+      user.id,
+      plus(now, SESSION_TTL_DAYS * 86_400_000),
+    );
+    return { token, user };
+  }
+
+  async authenticate(token: string | undefined): Promise<UserRecord | null> {
+    if (!token) return null;
+    const hash = await this.deps.hasher.sha256(token);
+    return this.deps.sessions.findUser(hash, this.deps.clock.now().toISOString());
+  }
+
+  async logout(token: string | undefined): Promise<void> {
+    if (!token) return;
+    await this.deps.sessions.delete(await this.deps.hasher.sha256(token));
+  }
+
+  private async ensureRoles(user: UserRecord, email: string): Promise<UserRecord> {
+    const wanted: Role[] = this.deps.adminEmails.includes(email) ? ["admin", "joven"] : ["joven"];
+    const missing = wanted.filter((r) => !user.roles.includes(r));
+    for (const role of missing) await this.deps.users.addRole(user.id, role);
+    return missing.length ? { ...user, roles: [...new Set([...user.roles, ...missing])] } : user;
+  }
+}

@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { AuthService } from "../src/application/use-cases/auth";
+import type { Hasher, OtpRepository, SessionRepository, UserRecord, UserRepository } from "../src/application/ports";
+import { can } from "../src/domain/permissions";
+import { contactBlockedReason } from "../src/domain/consent";
+import { keywords } from "../src/application/use-cases/chat";
+import { milestoneFor, daysUntil } from "../src/domain/milestones";
+
+const sha = async (v: string) => `h(${v})`;
+
+function setup(adminEmails: string[] = []) {
+  const users = new Map<string, UserRecord>();
+  const otps: { id: string; email: string; codeHash: string; expiresAt: string; used: boolean; attempts: number }[] = [];
+  const sessions = new Map<string, string>();
+  const sent: { to: string; code: string }[] = [];
+  let now = new Date("2026-12-05T12:00:00Z");
+  let n = 0;
+  let digits = "123456";
+  let hits = 0;
+
+  const userRepo: UserRepository = {
+    findByEmail: async (e) => [...users.values()].find((u) => u.email === e) ?? null,
+    findById: async (id) => users.get(id) ?? null,
+    create: async (email) => {
+      const u: UserRecord = { id: `u${++n}`, email, name: null, roles: [], createdAt: now.toISOString() };
+      users.set(u.id, u);
+      return u;
+    },
+    count: async () => users.size,
+    addRole: async (id, role) => void users.get(id)!.roles.push(role),
+    setRoles: async (id, roles) => void (users.get(id)!.roles = roles),
+    list: async () => [...users.values()],
+  };
+  const otpRepo: OtpRepository = {
+    create: async (email, codeHash, expiresAt) => void otps.push({ id: `o${otps.length}`, email, codeHash, expiresAt, used: false, attempts: 0 }),
+    findActive: async (email, nowIso) => {
+      const o = [...otps].reverse().find((x) => x.email === email && !x.used && x.expiresAt > nowIso);
+      return o ? { id: o.id, codeHash: o.codeHash, attempts: o.attempts } : null;
+    },
+    incrementAttempts: async (id) => void otps.find((o) => o.id === id)!.attempts++,
+    markUsed: async (id) => void (otps.find((o) => o.id === id)!.used = true),
+  };
+  const sessionRepo: SessionRepository = {
+    create: async (hash, userId) => void sessions.set(hash, userId),
+    findUser: async (hash) => (sessions.has(hash) ? users.get(sessions.get(hash)!) ?? null : null),
+    delete: async (hash) => void sessions.delete(hash),
+  };
+  const hasher: Hasher = {
+    sha256: sha,
+    randomToken: () => "tok",
+    randomDigits: () => digits,
+    id: () => `id${++n}`,
+  };
+  const svc = new AuthService({
+    users: userRepo,
+    otps: otpRepo,
+    sessions: sessionRepo,
+    mailer: { sendOtp: async (to, code) => void sent.push({ to, code }) },
+    clock: { now: () => now },
+    hasher,
+    limiter: { hit: async () => ++hits <= 3 },
+    adminEmails,
+  });
+  return { svc, sent, setNow: (d: Date) => (now = d), setDigits: (d: string) => (digits = d) };
+}
+
+describe("AuthService", () => {
+  it("registra, valida el código y crea sesión con rol joven", async () => {
+    const { svc, sent } = setup();
+    await svc.requestOtp("Ana@Mail.com");
+    expect(sent[0]).toEqual({ to: "ana@mail.com", code: "123456" });
+    const { token, user } = await svc.verifyOtp("ana@mail.com", "123456");
+    expect(user.roles).toEqual(["joven"]);
+    expect((await svc.authenticate(token))?.email).toBe("ana@mail.com");
+  });
+
+  it("asigna admin a los correos configurados", async () => {
+    const { svc } = setup(["boss@mail.com"]);
+    await svc.requestOtp("boss@mail.com");
+    const { user } = await svc.verifyOtp("boss@mail.com", "123456");
+    expect(user.roles).toContain("admin");
+  });
+
+  it("rechaza código incorrecto, vencido o reutilizado", async () => {
+    const { svc, setNow } = setup();
+    await svc.requestOtp("a@mail.com");
+    await expect(svc.verifyOtp("a@mail.com", "000000")).rejects.toMatchObject({ status: 401 });
+    await svc.verifyOtp("a@mail.com", "123456");
+    await expect(svc.verifyOtp("a@mail.com", "123456")).rejects.toMatchObject({ status: 401 });
+    await svc.requestOtp("b@mail.com").catch(() => {});
+    setNow(new Date("2026-12-05T12:11:00Z"));
+    await expect(svc.verifyOtp("b@mail.com", "123456")).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("limita las solicitudes de código", async () => {
+    const { svc } = setup();
+    for (let i = 0; i < 3; i++) await svc.requestOtp("a@mail.com");
+    await expect(svc.requestOtp("a@mail.com")).rejects.toMatchObject({ status: 429 });
+  });
+});
+
+describe("permisos", () => {
+  it("el admin hereda todo y el joven no gestiona catálogo", () => {
+    expect(can(["admin"], "users:manage")).toBe(true);
+    expect(can(["admin"], "catalog:write")).toBe(true);
+    expect(can(["joven"], "catalog:write")).toBe(false);
+    expect(can(["joven"], "mentor:contact")).toBe(true);
+    expect(can([], "mentor:contact")).toBe(false);
+  });
+});
+
+describe("consentimiento de menores", () => {
+  const now = new Date("2026-12-05T00:00:00Z");
+  it("bloquea a menores sin tutor y deja pasar a adultos o con consentimiento", () => {
+    expect(contactBlockedReason({ birthYear: 2010, guardianConsentAt: null }, now)).toBeTruthy();
+    expect(contactBlockedReason({ birthYear: 2010, guardianConsentAt: "2026-01-01" }, now)).toBeNull();
+    expect(contactBlockedReason({ birthYear: 2000, guardianConsentAt: null }, now)).toBeNull();
+    expect(contactBlockedReason(null, now)).toBeTruthy();
+  });
+});
+
+describe("hitos de aviso", () => {
+  const now = new Date("2026-12-05T10:00:00Z");
+  it("avisa a 30, 7 y 1 día y no otros días", () => {
+    expect(milestoneFor("2027-01-04", now)).toBe(30);
+    expect(milestoneFor("2026-12-12", now)).toBe(7);
+    expect(milestoneFor("2026-12-06", now)).toBe(1);
+    expect(milestoneFor("2026-12-10", now)).toBeNull();
+    expect(daysUntil("2026-12-01", now)).toBeLessThan(0);
+  });
+});
+
+describe("palabras clave del chat", () => {
+  it("normaliza plurales, acentos y descarta palabras vacías", () => {
+    expect(keywords("¿Qué becas hay para enfermería?")).toEqual(["beca", "enfermeria"]);
+  });
+});

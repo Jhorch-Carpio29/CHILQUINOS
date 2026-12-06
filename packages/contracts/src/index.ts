@@ -1,0 +1,145 @@
+import { z } from "zod";
+
+/* ───────── Roles ───────── */
+export const ROLES = ["joven", "tutor", "mentor", "curador", "moderador", "admin"] as const;
+export const roleSchema = z.enum(ROLES);
+export type Role = z.infer<typeof roleSchema>;
+
+/* ───────── Errores ───────── */
+export const apiErrorSchema = z.object({
+  error: z.object({ code: z.string(), message: z.string() }),
+});
+export type ApiError = z.infer<typeof apiErrorSchema>;
+
+/* ───────── Auth ───────── */
+export const requestOtpSchema = z.object({ email: z.email().max(254) });
+export type RequestOtpInput = z.infer<typeof requestOtpSchema>;
+
+export const verifyOtpSchema = z.object({
+  email: z.email().max(254),
+  code: z.string().regex(/^\d{6}$/, "El código tiene 6 dígitos"),
+});
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
+export const userSchema = z.object({
+  id: z.string(),
+  email: z.email(),
+  name: z.string().nullable(),
+  roles: z.array(roleSchema),
+  createdAt: z.string(),
+});
+export type User = z.infer<typeof userSchema>;
+
+export const sessionResponseSchema = z.object({ user: userSchema.nullable() });
+export type SessionResponse = z.infer<typeof sessionResponseSchema>;
+
+/* ───────── Catálogo ───────── */
+export const OPPORTUNITY_KINDS = ["beca", "admision", "curso", "programa"] as const;
+export const opportunityKindSchema = z.enum(OPPORTUNITY_KINDS);
+export type OpportunityKind = z.infer<typeof opportunityKindSchema>;
+
+export const institutionSchema = z.object({
+  id: z.string(),
+  name: z.string().min(2).max(160),
+  type: z.enum(["universidad", "instituto", "cetpro", "entidad", "otro"]),
+  city: z.string().max(80),
+  website: z.url().nullable(),
+  description: z.string().max(2000).nullable(),
+});
+export type Institution = z.infer<typeof institutionSchema>;
+export const institutionInputSchema = institutionSchema.omit({ id: true });
+export type InstitutionInput = z.infer<typeof institutionInputSchema>;
+
+export const opportunitySchema = z.object({
+  id: z.string(),
+  kind: opportunityKindSchema,
+  title: z.string().min(3).max(200),
+  summary: z.string().max(2000),
+  requirements: z.string().max(4000).nullable(),
+  institutionId: z.string().nullable(),
+  institutionName: z.string().nullable(),
+  city: z.string().max(80).nullable(),
+  costPenPerMonth: z.number().int().nonnegative().nullable(),
+  opensAt: z.string().nullable(),
+  closesAt: z.string().nullable(),
+  sourceUrl: z.url(),
+  verifiedAt: z.string(),
+  status: z.enum(["vigente", "cerrada"]),
+});
+export type Opportunity = z.infer<typeof opportunitySchema>;
+
+export const opportunityInputSchema = z.object({
+  kind: opportunityKindSchema,
+  title: z.string().min(3).max(200),
+  summary: z.string().max(2000),
+  requirements: z.string().max(4000).nullable(),
+  institutionId: z.string().nullable(),
+  city: z.string().max(80).nullable(),
+  costPenPerMonth: z.number().int().nonnegative().nullable(),
+  opensAt: z.iso.date().nullable(),
+  closesAt: z.iso.date().nullable(),
+  sourceUrl: z.url(),
+});
+export type OpportunityInput = z.infer<typeof opportunityInputSchema>;
+
+export const opportunityQuerySchema = z.object({
+  kind: opportunityKindSchema.optional(),
+  q: z.string().max(100).optional(),
+  city: z.string().max(80).optional(),
+  maxCost: z.coerce.number().int().nonnegative().optional(),
+  closingInDays: z.coerce.number().int().positive().max(365).optional(),
+  includeClosed: z.coerce.boolean().optional(),
+});
+export type OpportunityQuery = z.infer<typeof opportunityQuerySchema>;
+
+/* ───────── Mentores ───────── */
+export const mentorSchema = z.object({
+  id: z.string(),
+  displayName: z.string().min(2).max(100),
+  photoUrl: z.url().nullable(),
+  highSchool: z.string().max(120).nullable(),
+  graduationYear: z.number().int().min(1950).max(2100).nullable(),
+  career: z.string().max(120),
+  institution: z.string().max(160),
+  city: z.string().max(80),
+  story: z.string().max(4000),
+  realCosts: z.string().max(2000).nullable(),
+  helpsWith: z.array(z.string().max(60)).max(10),
+  schedule: z.string().max(200).nullable(),
+  languages: z.array(z.string().max(30)).max(5),
+  status: z.enum(["pendiente", "aprobado", "pausado", "suspendido"]),
+  /** Solo presente si el solicitante puede contactar (autenticado y con consentimiento). */
+  whatsappUrl: z.string().nullable(),
+  contactBlockedReason: z.string().nullable(),
+});
+export type Mentor = z.infer<typeof mentorSchema>;
+
+export const mentorInputSchema = mentorSchema
+  .omit({ id: true, status: true, whatsappUrl: true, contactBlockedReason: true })
+  .extend({ whatsappNumber: z.string().regex(/^\+?\d{9,15}$/, "Número inválido") });
+export type MentorInput = z.infer<typeof mentorInputSchema>;
+
+export const reportInputSchema = z.object({
+  mentorId: z.string(),
+  reason: z.string().min(10).max(1000),
+});
+export type ReportInput = z.infer<typeof reportInputSchema>;
+
+/* ───────── Chat ───────── */
+export const chatRequestSchema = z.object({
+  message: z.string().min(1).max(500),
+});
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
+
+export const chatResponseSchema = z.object({
+  answer: z.string(),
+  sources: z.array(
+    z.object({ id: z.string(), title: z.string(), url: z.string(), verifiedAt: z.string() }),
+  ),
+  degraded: z.boolean(),
+});
+export type ChatResponse = z.infer<typeof chatResponseSchema>;
+
+/* ───────── Utilidades ───────── */
+export const listResponse = <T extends z.ZodType>(item: T) =>
+  z.object({ items: z.array(item), total: z.number().int().nonnegative() });

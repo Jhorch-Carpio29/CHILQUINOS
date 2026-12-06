@@ -1,0 +1,52 @@
+# Tasks: Chaski
+
+Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
+
+## Fase 0 — Fundamentos
+- [x] T001 Monorepo con npm workspaces (`apps/api`, `apps/web`, `packages/contracts`)
+- [x] T002 [P] `packages/contracts`: esquemas Zod (auth, usuario, catálogo, mentor, chat, errores)
+- [ ] T003 [P] Config TypeScript estricto compartida, ESLint/Prettier
+- [x] T004 API: esqueleto Hono + capas (domain/application/infrastructure/interfaces)
+- [x] T005 API: migraciones D1 iniciales (usuarios, sesiones, otp, instituciones, convocatorias, mentores, avisos, bitácora)
+- [x] T006 API: autenticación OTP + sesiones + puerto de correo (Resend / consola en dev)
+- [x] T007 API: RBAC (`permissions`, `requirePermission`) con pruebas
+- [x] T008 Web: Vite + React + Tailwind + TanStack Router/Query + cliente API tipado
+- [x] T009 Docs: ADR 001–006 en `docs/adr`
+
+## Fase 1 — Catálogo y panel admin (US1, US7)
+- [x] T010 [US1] Casos de uso de listado/filtro/detalle de convocatorias, becas, instituciones
+- [x] T011 [US7] CRUD de catálogo con fuente + fecha de verificación y bitácora
+- [x] T012 [US1] Web: home, listado con filtros, detalle
+- [x] T013 [US7] Web: panel admin (layout, tablas, formularios)
+
+## Fase 2 — Perfil y ruta (US2, US3)
+- [ ] T014 [US2] Perfil del joven, consentimiento del tutor
+- [ ] T015 [US3] Motor de ruta (reglas + afinidad) y explicación citando fuentes
+- [ ] T016 [US2/3] Web: onboarding, perfil, ruta
+
+## Fase 3 — Seguimiento y avisos (US4)
+- [ ] T017 [US4] Seguir convocatoria, hitos 30/7/1 con clave única
+- [ ] T018 [US4] Cron + Queue + consumidor, correo Resend, centro de avisos y push
+- [ ] T019 [US4] Web: centro de avisos y preferencias
+
+## Fase 4 — Mentores (US5)
+- [ ] T020 [US5] Perfil de mentor, moderación, pausa, reportes
+- [ ] T021 [US5] Botón WhatsApp con reglas de visibilidad y consentimiento
+- [ ] T022 [US5] Web: listado y perfil de mentor, solicitud para ser mentor
+
+## Fase 5 — Chat (US6)
+- [x] T023 [US6] Recuperación + Workers AI + límites KV + degradación
+- [x] T024 [US6] Web: botón flotante de robot y panel de chat
+
+## Fase 6 — Piloto y despliegue
+- [x] T025 Despliegue en Cloudflare (API y web), dominio `workers.dev`, secretos
+- [ ] T026 Piloto con jóvenes de Chilcas y ajustes
+
+## Infraestructura (ver `infra-cloudflare.md`)
+- [x] T027 Reconectar el MCP de Cloudflare a la cuenta destino y registrar su ID (bloqueante del despliegue)
+- [ ] T028 Verificar cuotas de KV, Queues y R2 con la documentación
+- [x] T029 Crear D1 `chaski-db`, KV `chaski-kv` y registrar sus IDs en `apps/api/wrangler.jsonc`
+- [ ] T030 (migraciones remotas ✅) Configurar secretos (`RESEND_API_KEY`, `ADMIN_EMAILS`)
+- [ ] T031 Crear repositorio local, primer commit y publicar en GitHub (`Jhorch-Carpio29/CHILQUINOS`)
+- [ ] T032 Configurar Resend (dominio o remitente de prueba) y probar el envío real
+- [ ] T033 Crear AI Gateway `chaski-ai` y enrutar el chat por él

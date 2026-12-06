@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chaski-api",
+  "account_id": "f658bf61038197029eb3fc3f71c13110",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_ORIGIN": "https://chaski-web.chaski-chilcas.workers.dev",
+    "MAIL_FROM": "Chaski <onboarding@resend.dev>",
+    "ENVIRONMENT": "production"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "chaski-db", "database_id": "e22f101a-fb97-4452-bfe1-df7769cf4399", "migrations_dir": "migrations" }
+  ],
+  "kv_namespaces": [{ "binding": "KV", "id": "1d2c7aa4b3ea4662a57d2f1700b387c1" }],
+  "ai": { "binding": "AI" },
+  "triggers": { "crons": ["0 12 * * *"] }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "chaski",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Chaski: plataforma de orientación para jóvenes de Chilcas, La Mar, Ayacucho",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:api": "npm run dev -w @chaski/api",
+    "dev:web": "npm run dev -w @chaski/web",
+    "build": "npm run build -w @chaski/contracts && npm run build -w @chaski/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "engines": { "node": ">=22" }
+}
