@@ -1,5 +1,13 @@
 import type {
   ChatResponse,
+  Mentor,
+  MentorInput,
+  Notification,
+  Profile,
+  ProfileInput,
+  Report,
+  ReportInput,
+  RouteItem,
   Opportunity,
   OpportunityInput,
   OpportunityQuery,
@@ -34,7 +42,35 @@ const qs = (q: Record<string, unknown>) => {
   return s ? `?${s}` : "";
 };
 
+const send = <T>(method: string, path: string, body?: unknown) =>
+  request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+
+type MyMentor = MentorInput & { id: string; status: Mentor["status"] };
+type AdminMentor = MyMentor & { userId: string };
+
 export const api = {
+  profile: () => request<Profile>("/me/profile"),
+  saveProfile: (b: ProfileInput) => send<Profile>("PUT", "/me/profile", b),
+  route: () => request<{ items: RouteItem[] }>("/me/route"),
+  confirmConsent: (token: string) => send<{ ok: true }>("POST", "/guardian/consent", { token }),
+
+  follows: () => request<{ ids: string[] }>("/me/follows"),
+  follow: (id: string) => send<{ ok: true }>("PUT", `/me/follows/${id}`),
+  unfollow: (id: string) => send<{ ok: true }>("DELETE", `/me/follows/${id}`),
+  notifications: () => request<{ items: Notification[] }>("/me/notifications"),
+  markRead: (id: string) => send<{ ok: true }>("POST", `/me/notifications/${id}/read`),
+
+  mentors: () => request<{ items: Mentor[]; total: number }>("/mentors"),
+  mentor: (id: string) => request<Mentor>(`/mentors/${id}`),
+  myMentor: () => request<{ mentor: MyMentor | null }>("/me/mentor"),
+  saveMentor: (b: MentorInput) => send<{ mentor: MyMentor }>("PUT", "/me/mentor", b),
+  pauseMentor: (paused: boolean) => send<{ mentor: MyMentor }>("PUT", "/me/mentor/paused", { paused }),
+  report: (b: ReportInput) => send<{ ok: true }>("POST", "/reports", b),
+  adminMentors: () => request<{ items: AdminMentor[]; reports: Report[] }>("/admin/mentors"),
+  moderateMentor: ({ id, status }: { id: string; status: "aprobado" | "suspendido" }) =>
+    send<{ ok: true }>("PUT", `/admin/mentors/${id}/status`, { status }),
+  closeReport: (id: string) => send<{ ok: true }>("POST", `/admin/reports/${id}/close`),
+
   session: () => request<SessionResponse>("/auth/session"),
   requestOtp: (email: string) => request<{ ok: true }>("/auth/request-otp", { method: "POST", body: JSON.stringify({ email }) }),
   verifyOtp: (email: string, code: string) =>

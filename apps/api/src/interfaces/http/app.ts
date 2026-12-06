@@ -10,24 +10,12 @@ import {
   verifyOtpSchema,
 } from "@chaski/contracts";
 import { z } from "zod";
-import { AuthService, SESSION_TTL_DAYS } from "../../application/use-cases/auth";
-import { CatalogService } from "../../application/use-cases/catalog";
-import { ChatService } from "../../application/use-cases/chat";
-import type { RateLimiter, UserRepository, UserRecord, AuditLog } from "../../application/ports";
-import { DomainError, forbidden, tooMany, unauthorized } from "../../domain/errors";
-import { can, type Permission } from "../../domain/permissions";
+import { SESSION_TTL_DAYS } from "../../application/use-cases/auth";
+import { DomainError, tooMany } from "../../domain/errors";
+import { need, type Env, type Services } from "./context";
+import { community } from "./routes/community";
 
-export interface Services {
-  auth: AuthService;
-  catalog: CatalogService;
-  chat: ChatService;
-  users: UserRepository;
-  limiter: RateLimiter;
-  audit: AuditLog;
-  secureCookies: boolean;
-}
-
-type Env = { Variables: { user: UserRecord | null; s: Services } };
+export type { Services } from "./context";
 
 const COOKIE = "chaski_session";
 
@@ -48,13 +36,6 @@ export function createApp(build: (c: Context) => Services) {
     console.error(err);
     return c.json({ error: { code: "INTERNAL", message: "Error interno" } }, 500);
   });
-
-  const need = (permission: Permission) => async (c: Context<Env>, next: () => Promise<void>) => {
-    const user = c.get("user");
-    if (!user) throw unauthorized();
-    if (!can(user.roles, permission)) throw forbidden();
-    await next();
-  };
 
   const v1 = new Hono<Env>();
 
@@ -127,6 +108,7 @@ export function createApp(build: (c: Context) => Services) {
     return c.json(await s.chat.ask(c.req.valid("json").message));
   });
 
+  v1.route("/", community);
   app.route("/v1", v1);
   app.notFound((c) => c.json({ error: { code: "NOT_FOUND", message: "Ruta no encontrada" } }, 404));
   return app;

@@ -17,7 +17,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 const BASE: Permission[] = ["catalog:read", "chat:use"];
 
 const BY_ROLE: Record<Role, Permission[]> = {
-  joven: [...BASE, "mentor:contact", "report:create"],
+  joven: [...BASE, "mentor:apply", "mentor:contact", "report:create"],
   tutor: [...BASE],
   mentor: [...BASE, "mentor:apply"],
   curador: [...BASE, "catalog:write"],

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ROLES, type OpportunityInput, type Role } from "@chaski/contracts";
 import { api } from "../../api/client";
 import { STAFF_ROLES, useSession } from "../auth/useSession";
+import { MentorsAdmin } from "./MentorsAdmin";
 
 const EMPTY: OpportunityInput = {
   kind: "beca", title: "", summary: "", requirements: null, institutionId: null, city: null,
@@ -91,7 +92,7 @@ function UsersAdmin() {
 
 export function AdminPage() {
   const { user, loading, hasRole } = useSession();
-  const [tab, setTab] = useState<"catalogo" | "usuarios">("catalogo");
+  const [tab, setTab] = useState<"catalogo" | "mentores" | "usuarios">("catalogo");
   if (loading) return <p>Cargando…</p>;
   if (!user || !hasRole(...STAFF_ROLES)) {
     return <div className="card mx-auto max-w-md text-center"><p>No tienes acceso al panel.</p><Link to="/ingresar" className="btn mt-3">Ingresar</Link></div>;
@@ -101,9 +102,10 @@ export function AdminPage() {
       <h1 className="text-3xl font-extrabold">Panel de gestión</h1>
       <div className="mt-4 flex gap-2">
         <button className={tab === "catalogo" ? "btn" : "btn-ghost"} onClick={() => setTab("catalogo")}>Catálogo</button>
+        {hasRole("admin", "moderador") && <button className={tab === "mentores" ? "btn" : "btn-ghost"} onClick={() => setTab("mentores")}>Mentores</button>}
         {hasRole("admin") && <button className={tab === "usuarios" ? "btn" : "btn-ghost"} onClick={() => setTab("usuarios")}>Usuarios y roles</button>}
       </div>
-      <div className="mt-6">{tab === "catalogo" ? <OpportunitiesAdmin /> : <UsersAdmin />}</div>
+      <div className="mt-6">{tab === "catalogo" ? <OpportunitiesAdmin /> : tab === "mentores" ? <MentorsAdmin /> : <UsersAdmin />}</div>
     </div>
   );
 }

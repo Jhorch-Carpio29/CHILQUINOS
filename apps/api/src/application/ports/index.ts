@@ -34,6 +34,7 @@ export interface SessionRepository {
 
 export interface Mailer {
   sendOtp(to: string, code: string): Promise<void>;
+  send(to: string, subject: string, html: string): Promise<void>;
 }
 
 export interface Clock {

@@ -29,3 +29,7 @@ Solo `aprobado` aparece en listados y puede ser contactado.
 ## Pendiente en migraciones futuras
 - `0002`: tabla `institutions` seed mínimo y `mentor_media` (fotos en R2).
 - `0003`: `push_subscriptions` (notificaciones push) y `email_preferences`.
+
+## Migración 0002 (aplicada)
+- `users.email_opt_in` y `notifications.emailed_at`.
+- `guardian_requests(token_hash, user_id, guardian_email, expires_at, used_at)`: autorización del tutor; token de un solo uso, 7 días, anulado si cambia el tutor.

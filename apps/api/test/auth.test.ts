@@ -55,7 +55,7 @@ function setup(adminEmails: string[] = []) {
     users: userRepo,
     otps: otpRepo,
     sessions: sessionRepo,
-    mailer: { sendOtp: async (to, code) => void sent.push({ to, code }) },
+    mailer: { sendOtp: async (to, code) => void sent.push({ to, code }), send: async () => {} },
     clock: { now: () => now },
     hasher,
     limiter: { hit: async () => ++hits <= 3 },

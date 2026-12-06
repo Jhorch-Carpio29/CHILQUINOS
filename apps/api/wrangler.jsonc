@@ -16,5 +16,9 @@
   ],
   "kv_namespaces": [{ "binding": "KV", "id": "1d2c7aa4b3ea4662a57d2f1700b387c1" }],
   "ai": { "binding": "AI" },
+  "queues": {
+    "producers": [{ "binding": "NOTIFY", "queue": "chaski-notifications" }],
+    "consumers": [{ "queue": "chaski-notifications", "max_batch_size": 5, "max_retries": 3 }]
+  },
   "triggers": { "crons": ["0 12 * * *"] }
 }

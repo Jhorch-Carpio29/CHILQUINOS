@@ -20,19 +20,19 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T013 [US7] Web: panel admin (layout, tablas, formularios)
 
 ## Fase 2 — Perfil y ruta (US2, US3)
-- [ ] T014 [US2] Perfil del joven, consentimiento del tutor
-- [ ] T015 [US3] Motor de ruta (reglas + afinidad) y explicación citando fuentes
-- [ ] T016 [US2/3] Web: onboarding, perfil, ruta
+- [x] T014 [US2] Perfil del joven, consentimiento del tutor
+- [x] T015 [US3] Motor de ruta (reglas + afinidad) y explicación citando fuentes
+- [x] T016 [US2/3] Web: onboarding, perfil, ruta
 
 ## Fase 3 — Seguimiento y avisos (US4)
-- [ ] T017 [US4] Seguir convocatoria, hitos 30/7/1 con clave única
-- [ ] T018 [US4] Cron + Queue + consumidor, correo Resend, centro de avisos y push
-- [ ] T019 [US4] Web: centro de avisos y preferencias
+- [x] T017 [US4] Seguir convocatoria, hitos 30/7/1 con clave única
+- [ ] T018 [US4] (Cron + Queue + correo + centro de avisos ✅) Falta: notificaciones push
+- [x] T019 [US4] Web: centro de avisos y preferencias
 
 ## Fase 4 — Mentores (US5)
-- [ ] T020 [US5] Perfil de mentor, moderación, pausa, reportes
-- [ ] T021 [US5] Botón WhatsApp con reglas de visibilidad y consentimiento
-- [ ] T022 [US5] Web: listado y perfil de mentor, solicitud para ser mentor
+- [x] T020 [US5] Perfil de mentor, moderación, pausa, reportes
+- [x] T021 [US5] Botón WhatsApp con reglas de visibilidad y consentimiento
+- [x] T022 [US5] Web: listado y perfil de mentor, solicitud para ser mentor
 
 ## Fase 5 — Chat (US6)
 - [x] T023 [US6] Recuperación + Workers AI + límites KV + degradación

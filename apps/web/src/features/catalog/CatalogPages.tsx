@@ -3,6 +3,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { Opportunity, OpportunityKind } from "@chaski/contracts";
 import { api } from "../../api/client";
+import { FollowButton } from "../notifications/FollowButton";
 
 const KINDS: { value: OpportunityKind | ""; label: string }[] = [
   { value: "", label: "Todo" },
@@ -89,6 +90,7 @@ export function CatalogDetail() {
       </dl>
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-stone-200 pt-4">
         <a className="btn" href={o.sourceUrl} target="_blank" rel="noreferrer">Ver fuente oficial</a>
+        {o.status === "vigente" && o.closesAt && <FollowButton opportunityId={o.id} />}
         <VerifiedBadge date={o.verifiedAt} />
       </div>
     </article>

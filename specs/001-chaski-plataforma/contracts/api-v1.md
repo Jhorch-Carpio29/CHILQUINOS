@@ -14,13 +14,13 @@ Los esquemas viven en `packages/contracts/src/index.ts` (Zod). Este documento re
 | `POST/PUT/DELETE /admin/opportunities` | `catalog:write` | ✅ | Gestión del catálogo (bitácora) |
 | `GET /admin/users`, `PUT /admin/users/:id/roles` | `users:manage` | ✅ | Roles |
 | `POST /chat` | público con límite | ✅ | Asistente (8/h anónimo, 30/h autenticado) |
-| `GET/PUT /me/profile` | sesión | ⏳ F2 | Perfil del joven |
-| `POST /me/guardian-consent` | enlace firmado al tutor | ⏳ F2 | Consentimiento |
-| `GET /me/route` | sesión | ⏳ F2 | Ruta personalizada |
-| `POST/DELETE /follows/:opportunityId`, `GET /me/notifications` | sesión | ⏳ F3 | Seguimiento y avisos |
-| `GET /mentors`, `GET /mentors/:id` | público (sin contacto) | ⏳ F4 | Listado y perfil |
-| `POST /mentors/apply`, `PUT /me/mentor` | sesión | ⏳ F4 | Alta y edición |
-| `POST /reports` | `report:create` | ⏳ F4 | Reportar mentor |
-| `GET /admin/mentors`, `PUT /admin/mentors/:id/status`, `GET /admin/reports` | `mentor:moderate` / `report:review` | ⏳ F4 | Moderación |
+| `GET/PUT /me/profile` | sesión (5 cambios/h) | ✅ | Perfil del joven |
+| `POST /guardian/consent` | token de un solo uso enviado al tutor | ✅ | Consentimiento |
+| `GET /me/route` | sesión | ✅ | Ruta personalizada |
+| `PUT/DELETE /me/follows/:id`, `GET /me/follows`, `GET /me/notifications`, `POST /me/notifications/:id/read` | sesión | ✅ | Seguimiento y avisos |
+| `GET /mentors`, `GET /mentors/:id` | público (sin contacto) | ✅ | Listado y perfil |
+| `GET/PUT /me/mentor`, `PUT /me/mentor/paused` | sesión | ✅ | Alta y edición |
+| `POST /reports` | `report:create` | ✅ | Reportar mentor |
+| `GET /admin/mentors`, `PUT /admin/mentors/:id/status`, `POST /admin/reports/:id/close` | `mentor:moderate` / `report:review` | ✅ | Moderación |
 
 Compatibilidad: cambios incompatibles requieren `/v2`. Todo cambio de ruta actualiza este archivo y `packages/contracts`.

@@ -92,6 +92,36 @@ export const opportunityQuerySchema = z.object({
 });
 export type OpportunityQuery = z.infer<typeof opportunityQuerySchema>;
 
+/* ───────── Perfil, ruta y avisos ───────── */
+export const profileInputSchema = z.object({
+  birthYear: z.number().int().min(1950).max(2100).nullable(),
+  schoolYear: z.string().max(40).nullable(),
+  interests: z.array(z.string().min(2).max(40)).max(8),
+  monthlyBudgetPen: z.number().int().nonnegative().max(100000).nullable(),
+  wantsToLeave: z.boolean().nullable(),
+  guardianEmail: z.email().max(254).nullable(),
+});
+export type ProfileInput = z.infer<typeof profileInputSchema>;
+export const profileSchema = profileInputSchema.extend({ guardianConsentAt: z.string().nullable() });
+export type Profile = z.infer<typeof profileSchema>;
+
+export const routeItemSchema = z.object({
+  opportunity: opportunitySchema,
+  score: z.number(),
+  reasons: z.array(z.string()),
+});
+export type RouteItem = z.infer<typeof routeItemSchema>;
+
+export const notificationSchema = z.object({
+  id: z.string(),
+  opportunityId: z.string(),
+  milestone: z.number().int(),
+  title: z.string(),
+  readAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type Notification = z.infer<typeof notificationSchema>;
+
 /* ───────── Mentores ───────── */
 export const mentorSchema = z.object({
   id: z.string(),
@@ -118,6 +148,18 @@ export const mentorInputSchema = mentorSchema
   .omit({ id: true, status: true, whatsappUrl: true, contactBlockedReason: true })
   .extend({ whatsappNumber: z.string().regex(/^\+?\d{9,15}$/, "Número inválido") });
 export type MentorInput = z.infer<typeof mentorInputSchema>;
+
+export const mentorStatusSchema = z.enum(["aprobado", "pendiente", "suspendido"]);
+
+export const reportSchema = z.object({
+  id: z.string(),
+  mentorId: z.string(),
+  mentorName: z.string(),
+  reason: z.string(),
+  status: z.string(),
+  createdAt: z.string(),
+});
+export type Report = z.infer<typeof reportSchema>;
 
 export const reportInputSchema = z.object({
   mentorId: z.string(),

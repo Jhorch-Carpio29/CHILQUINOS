@@ -1,0 +1,36 @@
+import type { Context } from "hono";
+import type { AuthService } from "../../application/use-cases/auth";
+import type { CatalogService } from "../../application/use-cases/catalog";
+import type { ChatService } from "../../application/use-cases/chat";
+import type { FollowService } from "../../application/use-cases/follows";
+import type { MentorService } from "../../application/use-cases/mentors";
+import type { ProfileService } from "../../application/use-cases/profile";
+import type { AuditLog, RateLimiter, UserRecord, UserRepository } from "../../application/ports";
+import { forbidden, unauthorized } from "../../domain/errors";
+import { can, type Permission } from "../../domain/permissions";
+
+export interface Services {
+  auth: AuthService;
+  catalog: CatalogService;
+  chat: ChatService;
+  profiles: ProfileService;
+  follows: FollowService;
+  mentors: MentorService;
+  users: UserRepository;
+  limiter: RateLimiter;
+  audit: AuditLog;
+  secureCookies: boolean;
+}
+
+export type Env = { Variables: { user: UserRecord | null; s: Services } };
+
+export function currentUser(c: Context<Env>): UserRecord {
+  const user = c.get("user");
+  if (!user) throw unauthorized();
+  return user;
+}
+
+export const need = (permission: Permission) => async (c: Context<Env>, next: () => Promise<void>) => {
+  if (!can(currentUser(c).roles, permission)) throw forbidden();
+  await next();
+};

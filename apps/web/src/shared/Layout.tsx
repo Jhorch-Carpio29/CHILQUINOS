@@ -11,9 +11,15 @@ export function Layout() {
           <Link to="/" className="flex items-center gap-2 text-lg font-extrabold text-clay">
             <img src="/favicon.svg" alt="" className="h-8 w-8" /> Chaski
           </Link>
-          <nav className="flex items-center gap-1 text-sm font-medium sm:gap-3">
+          <nav className="flex flex-wrap items-center justify-end gap-1 text-sm font-medium sm:gap-2">
             <Link to="/convocatorias" className="rounded-lg px-3 py-2 hover:bg-amber-100">Convocatorias</Link>
             <Link to="/mentores" className="rounded-lg px-3 py-2 hover:bg-amber-100">Mentores</Link>
+            {user && (
+              <>
+                <Link to="/mi-ruta" className="rounded-lg px-3 py-2 hover:bg-amber-100">Mi ruta</Link>
+                <Link to="/avisos" className="rounded-lg px-3 py-2 hover:bg-amber-100">Avisos</Link>
+              </>
+            )}
             {hasRole(...STAFF_ROLES) && (
               <Link to="/admin" className="rounded-lg px-3 py-2 text-clay hover:bg-amber-100">Panel</Link>
             )}

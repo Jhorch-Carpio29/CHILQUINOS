@@ -1,0 +1,74 @@
+import { Hono } from "hono";
+import { zValidator } from "@hono/zod-validator";
+import { mentorInputSchema, mentorStatusSchema, profileInputSchema, reportInputSchema } from "@chaski/contracts";
+import { z } from "zod";
+import { tooMany } from "../../../domain/errors";
+import { currentUser, need, type Env } from "../context";
+
+/** Perfil, ruta, seguimiento, avisos, mentores y moderación. */
+export const community = new Hono<Env>();
+const p = (v: string | undefined) => v ?? "";
+
+/* ── Mi perfil y ruta ── */
+community.get("/me/profile", async (c) => c.json(await c.get("s").profiles.get(currentUser(c).id)));
+community.put("/me/profile", zValidator("json", profileInputSchema), async (c) => {
+  const user = currentUser(c);
+  // Evita usar el correo de autorización para enviar spam.
+  if (!(await c.get("s").limiter.hit(`profile:${user.id}`, 5, 3600))) throw tooMany("Demasiados cambios, espera un momento");
+  return c.json(await c.get("s").profiles.save(user.id, user.email, c.req.valid("json")));
+});
+community.get("/me/route", async (c) => c.json(await c.get("s").profiles.route(currentUser(c).id)));
+community.post("/guardian/consent", zValidator("json", z.object({ token: z.string().min(10).max(200) })), async (c) => {
+  await c.get("s").profiles.confirmConsent(c.req.valid("json").token);
+  return c.json({ ok: true });
+});
+
+/* ── Seguimiento y avisos ── */
+community.get("/me/follows", async (c) => c.json(await c.get("s").follows.followed(currentUser(c).id)));
+community.put("/me/follows/:id", async (c) => {
+  await c.get("s").follows.follow(currentUser(c).id, p(c.req.param("id")));
+  return c.json({ ok: true });
+});
+community.delete("/me/follows/:id", async (c) => {
+  await c.get("s").follows.unfollow(currentUser(c).id, p(c.req.param("id")));
+  return c.json({ ok: true });
+});
+community.get("/me/notifications", async (c) => c.json(await c.get("s").follows.notifications(currentUser(c).id)));
+community.post("/me/notifications/:id/read", async (c) => {
+  await c.get("s").follows.markRead(currentUser(c).id, p(c.req.param("id")));
+  return c.json({ ok: true });
+});
+
+/* ── Mentores ── */
+community.get("/mentors", async (c) => c.json(await c.get("s").mentors.list()));
+community.get("/mentors/:id", async (c) => c.json(await c.get("s").mentors.get(p(c.req.param("id")), c.get("user"))));
+community.get("/me/mentor", async (c) => c.json(await c.get("s").mentors.mine(currentUser(c).id)));
+community.put("/me/mentor", need("mentor:apply"), zValidator("json", mentorInputSchema), async (c) =>
+  c.json(await c.get("s").mentors.saveMine(currentUser(c), c.req.valid("json"))),
+);
+community.put("/me/mentor/paused", zValidator("json", z.object({ paused: z.boolean() })), async (c) =>
+  c.json(await c.get("s").mentors.setPaused(currentUser(c).id, c.req.valid("json").paused)),
+);
+community.post("/reports", need("report:create"), zValidator("json", reportInputSchema), async (c) => {
+  const user = currentUser(c);
+  if (!(await c.get("s").limiter.hit(`report:${user.id}`, 5, 3600))) throw tooMany("Demasiados reportes, espera un momento");
+  const { mentorId, reason } = c.req.valid("json");
+  await c.get("s").mentors.report(user.id, mentorId, reason);
+  return c.json({ ok: true }, 201);
+});
+
+/* ── Moderación ── */
+community.get("/admin/mentors", need("mentor:moderate"), async (c) => c.json(await c.get("s").mentors.moderationList()));
+community.put(
+  "/admin/mentors/:id/status",
+  need("mentor:moderate"),
+  zValidator("json", z.object({ status: mentorStatusSchema })),
+  async (c) => {
+    await c.get("s").mentors.moderate(currentUser(c).id, p(c.req.param("id")), c.req.valid("json").status);
+    return c.json({ ok: true });
+  },
+);
+community.post("/admin/reports/:id/close", need("report:review"), async (c) => {
+  await c.get("s").mentors.closeReport(currentUser(c).id, p(c.req.param("id")));
+  return c.json({ ok: true });
+});
