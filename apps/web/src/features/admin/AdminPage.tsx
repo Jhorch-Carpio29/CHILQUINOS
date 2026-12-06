@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ROLES, type OpportunityInput, type Role } from "@chaski/contracts";
+import { ROLES, type Opportunity, type OpportunityInput, type Role } from "@chaski/contracts";
 import { api } from "../../api/client";
 import { STAFF_ROLES, useSession } from "../auth/useSession";
 import { MentorsAdmin } from "./MentorsAdmin";
@@ -11,14 +11,21 @@ const EMPTY: OpportunityInput = {
   costPenPerMonth: null, opensAt: null, closesAt: null, sourceUrl: "",
 };
 
+const toInput = (o: Opportunity): OpportunityInput => ({
+  kind: o.kind, title: o.title, summary: o.summary, requirements: o.requirements, institutionId: o.institutionId, city: o.city,
+  costPenPerMonth: o.costPenPerMonth, opensAt: o.opensAt, closesAt: o.closesAt, sourceUrl: o.sourceUrl,
+});
+
 function OpportunitiesAdmin() {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["opportunities", "admin"], queryFn: () => api.opportunities({ includeClosed: true }) });
   const [form, setForm] = useState<OpportunityInput>(EMPTY);
   const [error, setError] = useState("");
-  const create = useMutation({
-    mutationFn: api.createOpportunity,
-    onSuccess: () => { setForm(EMPTY); setError(""); qc.invalidateQueries({ queryKey: ["opportunities"] }); },
+  const [editing, setEditing] = useState<string | null>(null);
+  const reset = () => { setEditing(null); setForm(EMPTY); setError(""); };
+  const save = useMutation({
+    mutationFn: (body: OpportunityInput) => (editing ? api.updateOpportunity({ id: editing, body }) : api.createOpportunity(body)),
+    onSuccess: () => { reset(); qc.invalidateQueries({ queryKey: ["opportunities"] }); },
     onError: (e: Error) => setError(e.message),
   });
   const del = useMutation({ mutationFn: api.deleteOpportunity, onSuccess: () => qc.invalidateQueries({ queryKey: ["opportunities"] }) });
@@ -31,8 +38,8 @@ function OpportunitiesAdmin() {
 
   return (
     <section className="space-y-6">
-      <form className="card grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); create.mutate(form); }}>
-        <h2 className="text-lg font-bold sm:col-span-2">Nueva convocatoria</h2>
+      <form className="card grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
+        <h2 className="text-lg font-bold sm:col-span-2">{editing ? "Editar convocatoria" : "Nueva convocatoria"}</h2>
         <select className="input" value={form.kind} onChange={(e) => set("kind", e.target.value as OpportunityInput["kind"])}>
           <option value="beca">Beca</option><option value="admision">Admisión</option><option value="curso">Curso</option><option value="programa">Programa</option>
         </select>
@@ -44,7 +51,8 @@ function OpportunitiesAdmin() {
         <label className="text-sm">Cierra<input className="input" type="date" value={form.closesAt ?? ""} onChange={(e) => set("closesAt", e.target.value || null)} /></label>
         <input className="input sm:col-span-2" required type="url" placeholder="URL de la fuente oficial (https://…)" value={form.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} />
         {error && <p className="text-sm text-red-700 sm:col-span-2">{error}</p>}
-        <button className="btn sm:col-span-2" disabled={create.isPending}>Guardar (queda verificada hoy)</button>
+        <button className="btn sm:col-span-2" disabled={save.isPending}>{editing ? "Guardar cambios" : "Guardar"} (queda verificada hoy)</button>
+        {editing && <button type="button" className="btn-ghost sm:col-span-2" onClick={reset}>Cancelar edición</button>}
       </form>
       <div className="card overflow-x-auto">
         <table className="w-full text-left text-sm">
@@ -54,7 +62,7 @@ function OpportunitiesAdmin() {
               <tr key={o.id} className="border-t border-stone-100">
                 <td className="py-2 font-medium"><Link to="/convocatorias/$id" params={{ id: o.id }} className="hover:underline">{o.title}</Link></td>
                 <td className="capitalize">{o.kind}</td><td>{o.closesAt ?? "—"}</td>
-                <td className="whitespace-nowrap text-right">{o.status === "vigente" && <button className="mr-3 text-clay hover:underline" disabled={announce.isPending} onClick={() => confirm("¿Avisar a todos los jóvenes registrados?") && announce.mutate(o.id)}>Avisar</button>}<button className="text-red-700 hover:underline" onClick={() => confirm("¿Eliminar?") && del.mutate(o.id)}>Eliminar</button></td>
+                <td className="whitespace-nowrap text-right">{o.status === "vigente" && <button className="mr-3 text-clay hover:underline" disabled={announce.isPending} onClick={() => confirm("¿Avisar a todos los jóvenes registrados?") && announce.mutate(o.id)}>Avisar</button>}<button className="mr-3 text-clay hover:underline" onClick={() => { setEditing(o.id); setForm(toInput(o)); setError(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button><button className="text-red-700 hover:underline" onClick={() => confirm("¿Eliminar?") && del.mutate(o.id, { onSuccess: () => { if (editing === o.id) reset(); } })}>Eliminar</button></td>
               </tr>
             ))}
           </tbody>

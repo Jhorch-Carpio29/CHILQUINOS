@@ -18,6 +18,7 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T011 [US7] CRUD de catálogo con fuente + fecha de verificación y bitácora
 - [x] T012 [US1] Web: home, listado con filtros, detalle
 - [x] T013 [US7] Web: panel admin (layout, tablas, formularios)
+- [x] T013b [US7] Web: editar una convocatoria desde el panel (desplegado el 2026-12-06)
 
 ## Fase 2 — Perfil y ruta (US2, US3)
 - [x] T014 [US2] Perfil del joven, consentimiento del tutor
@@ -46,7 +47,7 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T027 Reconectar el MCP de Cloudflare a la cuenta destino y registrar su ID (bloqueante del despliegue)
 - [ ] T028 Verificar cuotas de KV, Queues y R2 con la documentación
 - [x] T029 Crear D1 `chaski-db`, KV `chaski-kv` y registrar sus IDs en `apps/api/wrangler.jsonc`
-- [ ] T030 (migraciones remotas ✅) Configurar secretos (`RESEND_API_KEY`, `ADMIN_EMAILS`)
-- [ ] T031 Crear repositorio local, primer commit y publicar en GitHub (`Jhorch-Carpio29/CHILQUINOS`)
-- [ ] T032 Configurar Resend (dominio o remitente de prueba) y probar el envío real
+- [x] T030 Migraciones remotas y secretos (`ADMIN_EMAILS`, `RESEND_API_KEY`, `MAIL_WEBHOOK_URL`, `MAIL_WEBHOOK_SECRET`)
+- [x] T031 Crear repositorio local, primer commit y publicar en GitHub (`Jhorch-Carpio29/CHILQUINOS`)
+- [x] T032 Envío real probado con el puente de Gmail (Apps Script, 100 destinatarios/día); Resend queda de respaldo
 - [ ] T033 Crear AI Gateway `chaski-ai` y enrutar el chat por él

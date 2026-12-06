@@ -83,6 +83,7 @@ export const api = {
   opportunities: (q: Partial<OpportunityQuery>) => request<{ items: Opportunity[]; total: number }>(`/opportunities${qs(q)}`),
   opportunity: (id: string) => request<Opportunity>(`/opportunities/${id}`),
   createOpportunity: (b: OpportunityInput) => request<Opportunity>("/admin/opportunities", { method: "POST", body: JSON.stringify(b) }),
+  updateOpportunity: ({ id, body }: { id: string; body: OpportunityInput }) => send<Opportunity>("PUT", `/admin/opportunities/${id}`, body),
   deleteOpportunity: (id: string) => request<void>(`/admin/opportunities/${id}`, { method: "DELETE" }),
 
   users: () => request<{ items: User[] }>("/admin/users"),
