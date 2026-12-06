@@ -75,6 +75,25 @@ export class D1ProfileRepository implements ProfileRepository {
 export class D1FollowRepository implements FollowRepository {
   constructor(private readonly db: D1Database) {}
 
+  async youthRecipients() {
+    const { results } = await this.db
+      .prepare(
+        `SELECT u.id, u.email, u.email_opt_in FROM users u
+         JOIN user_roles r ON r.user_id = u.id AND r.role = 'joven' LIMIT 400`,
+      )
+      .all<{ id: string; email: string; email_opt_in: number }>();
+    return results.map((r) => ({ userId: r.id, email: r.email, emailOptIn: r.email_opt_in === 1 }));
+  }
+
+  async getEmailOptIn(userId: string) {
+    const r = await this.db.prepare("SELECT email_opt_in FROM users WHERE id = ?").bind(userId).first<{ email_opt_in: number }>();
+    return r?.email_opt_in === 1;
+  }
+
+  async setEmailOptIn(userId: string, value: boolean) {
+    await this.db.prepare("UPDATE users SET email_opt_in = ? WHERE id = ?").bind(Number(value), userId).run();
+  }
+
   async follow(userId: string, opportunityId: string) {
     // El SELECT evita errores de clave foránea si la convocatoria no existe.
     await this.db

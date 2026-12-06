@@ -22,6 +22,11 @@ function OpportunitiesAdmin() {
     onError: (e: Error) => setError(e.message),
   });
   const del = useMutation({ mutationFn: api.deleteOpportunity, onSuccess: () => qc.invalidateQueries({ queryKey: ["opportunities"] }) });
+  const announce = useMutation({
+    mutationFn: api.announce,
+    onSuccess: (r) => alert(`Avisos creados: ${r.notified}. Correos en cola: ${r.emails}.`),
+    onError: (e: Error) => alert(e.message),
+  });
   const set = <K extends keyof OpportunityInput>(k: K, v: OpportunityInput[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
@@ -49,7 +54,7 @@ function OpportunitiesAdmin() {
               <tr key={o.id} className="border-t border-stone-100">
                 <td className="py-2 font-medium"><Link to="/convocatorias/$id" params={{ id: o.id }} className="hover:underline">{o.title}</Link></td>
                 <td className="capitalize">{o.kind}</td><td>{o.closesAt ?? "—"}</td>
-                <td className="text-right"><button className="text-red-700 hover:underline" onClick={() => confirm("¿Eliminar?") && del.mutate(o.id)}>Eliminar</button></td>
+                <td className="whitespace-nowrap text-right">{o.status === "vigente" && <button className="mr-3 text-clay hover:underline" disabled={announce.isPending} onClick={() => confirm("¿Avisar a todos los jóvenes registrados?") && announce.mutate(o.id)}>Avisar</button>}<button className="text-red-700 hover:underline" onClick={() => confirm("¿Eliminar?") && del.mutate(o.id)}>Eliminar</button></td>
               </tr>
             ))}
           </tbody>

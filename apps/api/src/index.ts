@@ -14,7 +14,7 @@ import {
   D1UserRepository,
 } from "./infrastructure/d1-repositories";
 import { webHasher } from "./infrastructure/crypto";
-import { ConsoleMailer, ResendMailer } from "./infrastructure/mailer";
+import { ConsoleMailer, GmailWebhookMailer, ResendMailer } from "./infrastructure/mailer";
 import { KvRateLimiter } from "./infrastructure/kv-rate-limiter";
 import { WorkersAi } from "./infrastructure/workers-ai";
 import { createApp, type Services } from "./interfaces/http/app";
@@ -28,6 +28,8 @@ export interface Bindings {
   MAIL_FROM: string;
   ENVIRONMENT: string;
   RESEND_API_KEY?: string;
+  MAIL_WEBHOOK_URL?: string;
+  MAIL_WEBHOOK_SECRET?: string;
   ADMIN_EMAILS?: string;
 }
 
@@ -38,7 +40,13 @@ function compose(env: Bindings): Services {
   const audit = new D1AuditLog(env.DB, webHasher);
   const limiter = new KvRateLimiter(env.KV);
   const catalogRepo = new D1CatalogRepository(env.DB);
-  const mailer = env.RESEND_API_KEY ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : new ConsoleMailer();
+  // Prioridad: Gmail (llega a cualquiera sin dominio) → Resend → consola.
+  const mailer =
+    env.MAIL_WEBHOOK_URL && env.MAIL_WEBHOOK_SECRET
+      ? new GmailWebhookMailer(env.MAIL_WEBHOOK_URL, env.MAIL_WEBHOOK_SECRET)
+      : env.RESEND_API_KEY
+        ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM)
+        : new ConsoleMailer();
 
   const catalog = new CatalogService(catalogRepo, clock, webHasher, audit);
   const profileRepo = new D1ProfileRepository(env.DB);
@@ -86,7 +94,8 @@ export default {
         message.ack();
       } catch (error) {
         console.error(error);
-        message.retry({ delaySeconds: 300 });
+        // Primer reintento rápido; luego esperas largas por si se agotó la cuota diaria.
+        message.retry({ delaySeconds: message.attempts < 2 ? 300 : 21_600 });
       }
     }
   },

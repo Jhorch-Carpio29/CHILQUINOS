@@ -1,5 +1,5 @@
 import type { Role } from "@chaski/contracts";
-import { tooMany, unauthorized } from "../../domain/errors";
+import { DomainError, tooMany, unauthorized } from "../../domain/errors";
 import type {
   Clock,
   Hasher,
@@ -40,7 +40,12 @@ export class AuthService {
     const code = hasher.randomDigits(6);
     const codeHash = await hasher.sha256(`${email}:${code}`);
     await otps.create(email, codeHash, plus(clock.now(), OTP_TTL_MINUTES * 60_000));
-    await mailer.sendOtp(email, code);
+    try {
+      await mailer.sendOtp(email, code);
+    } catch (error) {
+      console.error(error);
+      throw new DomainError("MAIL_FAILED", "No pudimos enviar el correo. Inténtalo más tarde.", 500);
+    }
   }
 
   async verifyOtp(rawEmail: string, code: string): Promise<{ token: string; user: UserRecord }> {

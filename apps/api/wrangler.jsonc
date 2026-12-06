@@ -18,7 +18,7 @@
   "ai": { "binding": "AI" },
   "queues": {
     "producers": [{ "binding": "NOTIFY", "queue": "chaski-notifications" }],
-    "consumers": [{ "queue": "chaski-notifications", "max_batch_size": 5, "max_retries": 3 }]
+    "consumers": [{ "queue": "chaski-notifications", "max_batch_size": 5, "max_retries": 4 }]
   },
   "triggers": { "crons": ["0 12 * * *"] }
 }

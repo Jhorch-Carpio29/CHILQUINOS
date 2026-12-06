@@ -10,12 +10,21 @@ export function NotificationsPage() {
   const list = useQuery({ queryKey: ["notifications"], queryFn: api.notifications, enabled: !!user });
   const read = useMutation({ mutationFn: api.markRead, onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }) });
 
+  const prefs = useQuery({ queryKey: ["preferences"], queryFn: api.preferences, enabled: !!user });
+  const savePrefs = useMutation({ mutationFn: api.savePreferences, onSuccess: () => qc.invalidateQueries({ queryKey: ["preferences"] }) });
+
   if (loading) return <p>Cargando…</p>;
   if (!user) return <SignInPrompt text="Ingresa para ver tus avisos." />;
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-3xl font-extrabold">Mis avisos</h1>
       <p className="mt-1 text-stone-600">Te avisamos 30, 7 y 1 día antes de que cierre lo que sigues.</p>
+      {prefs.data && (
+        <label className="mt-4 flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={prefs.data.emailOptIn} onChange={(e) => savePrefs.mutate(e.target.checked)} />
+          Recibir también por correo
+        </label>
+      )}
       {list.data?.items.length === 0 && (
         <p className="mt-6 rounded-xl bg-amber-50 p-4 text-stone-600">
           Aún no tienes avisos. <Link to="/convocatorias" className="text-clay underline">Sigue una convocatoria</Link>.

@@ -18,7 +18,16 @@ export interface NotifyMessage {
   opportunityId: string;
 }
 
+export interface Recipient {
+  userId: string;
+  email: string;
+  emailOptIn: boolean;
+}
+
 export interface FollowRepository {
+  youthRecipients(): Promise<Recipient[]>;
+  getEmailOptIn(userId: string): Promise<boolean>;
+  setEmailOptIn(userId: string, value: boolean): Promise<void>;
   follow(userId: string, opportunityId: string): Promise<void>;
   unfollow(userId: string, opportunityId: string): Promise<void>;
   followedIds(userId: string): Promise<string[]>;
@@ -60,6 +69,35 @@ export class FollowService {
     return this.repo.markRead(userId, id, this.clock.now().toISOString());
   }
 
+  async preferences(userId: string) {
+    return { emailOptIn: await this.repo.getEmailOptIn(userId) };
+  }
+  async savePreferences(userId: string, emailOptIn: boolean) {
+    await this.repo.setEmailOptIn(userId, emailOptIn);
+    return { emailOptIn };
+  }
+
+  /**
+   * Avisa a los jóvenes de una convocatoria recién publicada (hito 0).
+   * La clave única impide avisar dos veces la misma convocatoria a la misma persona.
+   */
+  async announce(o: { id: string; title: string; closesAt: string | null }) {
+    const title = `Nueva convocatoria: ${o.title}${o.closesAt ? ` (cierra el ${o.closesAt})` : ""}`;
+    let notified = 0;
+    let emails = 0;
+    for (const r of await this.repo.youthRecipients()) {
+      const id = this.hasher.id();
+      const isNew = await this.repo.insertNotification({ id, userId: r.userId, opportunityId: o.id, milestone: 0, title });
+      if (!isNew) continue;
+      notified++;
+      if (r.emailOptIn) {
+        emails++;
+        await this.queue.send({ notificationId: id, to: r.email, title, opportunityId: o.id });
+      }
+    }
+    return { notified, emails };
+  }
+
   /** Lo ejecuta el Cron diario. Es idempotente: repetirlo no duplica avisos. */
   async generateDueNotifications(): Promise<number> {
     const now = this.clock.now();
@@ -81,7 +119,7 @@ export class FollowService {
   async deliver(m: NotifyMessage) {
     const link = `${this.appOrigin}/convocatorias/${m.opportunityId}`;
     const safeTitle = m.title.replace(/[<>&"]/g, "");
-    await this.mailer.send(m.to, safeTitle, `<p>${safeTitle}</p><p><a href="${link}">Ver en Chaski</a></p>`);
+    await this.mailer.send(m.to, safeTitle, `<p>${safeTitle}</p><p><a href="${link}">Ver en Chaski</a></p><p style="color:#777;font-size:12px">¿No quieres estos correos? <a href="${this.appOrigin}/avisos">Desactívalos aquí</a>.</p>`);
     await this.repo.markEmailed(m.notificationId, this.clock.now().toISOString());
   }
 }

@@ -54,6 +54,9 @@ export const api = {
   route: () => request<{ items: RouteItem[] }>("/me/route"),
   confirmConsent: (token: string) => send<{ ok: true }>("POST", "/guardian/consent", { token }),
 
+  preferences: () => request<{ emailOptIn: boolean }>("/me/preferences"),
+  savePreferences: (emailOptIn: boolean) => send<{ emailOptIn: boolean }>("PUT", "/me/preferences", { emailOptIn }),
+  announce: (id: string) => send<{ notified: number; emails: number }>("POST", `/admin/opportunities/${id}/announce`),
   follows: () => request<{ ids: string[] }>("/me/follows"),
   follow: (id: string) => send<{ ok: true }>("PUT", `/me/follows/${id}`),
   unfollow: (id: string) => send<{ ok: true }>("DELETE", `/me/follows/${id}`),

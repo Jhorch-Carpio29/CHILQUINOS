@@ -41,3 +41,9 @@ GitHub: `Jhorch-Carpio29/CHILQUINOS` (público, vacío al 2026-12-05). Por ser p
 - Web: https://chaski-web.chaski-chilcas.workers.dev
 - Modelo del chat: `@cf/google/gemma-4-26b-a4b-it` (≈1 neurona por respuesta en la prueba; `llama-3.1-8b-instruct` ya no está en el catálogo).
 - Pendiente: `RESEND_API_KEY`. Mientras falte, el código de acceso solo se ve en los logs del API (`wrangler tail chaski-api`).
+
+## Correo (2026-12-06)
+Prioridad de envío en el API: **Gmail** (secretos `MAIL_WEBHOOK_URL` y `MAIL_WEBHOOK_SECRET`, ver `docs/correo/apps-script.gs`) → **Resend** (`RESEND_API_KEY`) → consola.
+- Resend sin dominio propio solo entrega al correo dueño de la cuenta.
+- Gmail por Apps Script: 100 destinatarios/día en cuentas gmail.com (incluye códigos de acceso y avisos). El resto de avisos queda visible en la web.
+- Anuncio de convocatoria nueva: `POST /v1/admin/opportunities/:id/announce`. Preferencia: `GET/PUT /v1/me/preferences`.

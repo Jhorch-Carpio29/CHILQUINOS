@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { mentorInputSchema, mentorStatusSchema, profileInputSchema, reportInputSchema } from "@chaski/contracts";
 import { z } from "zod";
-import { tooMany } from "../../../domain/errors";
+import { DomainError, tooMany } from "../../../domain/errors";
 import { currentUser, need, type Env } from "../context";
 
 /** Perfil, ruta, seguimiento, avisos, mentores y moderación. */
@@ -37,6 +37,19 @@ community.get("/me/notifications", async (c) => c.json(await c.get("s").follows.
 community.post("/me/notifications/:id/read", async (c) => {
   await c.get("s").follows.markRead(currentUser(c).id, p(c.req.param("id")));
   return c.json({ ok: true });
+});
+
+community.get("/me/preferences", async (c) => c.json(await c.get("s").follows.preferences(currentUser(c).id)));
+community.put("/me/preferences", zValidator("json", z.object({ emailOptIn: z.boolean() })), async (c) =>
+  c.json(await c.get("s").follows.savePreferences(currentUser(c).id, c.req.valid("json").emailOptIn)),
+);
+community.post("/admin/opportunities/:id/announce", need("catalog:write"), async (c) => {
+  const s = c.get("s");
+  const opportunity = await s.catalog.get(p(c.req.param("id")));
+  if (opportunity.status === "cerrada") throw new DomainError("CLOSED", "La convocatoria ya cerró", 409);
+  const result = await s.follows.announce(opportunity);
+  await s.audit.record({ actorId: currentUser(c).id, action: "announce", entity: "opportunity", entityId: opportunity.id, detail: result });
+  return c.json(result);
 });
 
 /* ── Mentores ── */

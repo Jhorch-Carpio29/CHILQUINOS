@@ -102,3 +102,29 @@ describe("contacto de mentores", () => {
     await expect(make(profile({ birthYear: 2010 })).saveMine(viewer, {} as never)).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe("anuncio de convocatoria nueva", () => {
+  it("avisa una sola vez a cada joven y solo envía correo a quien lo permite", async () => {
+    const seen = new Set<string>();
+    const queued: NotifyMessage[] = [];
+    const repo = {
+      youthRecipients: async () => [
+        { userId: "a", email: "a@x.pe", emailOptIn: true },
+        { userId: "b", email: "b@x.pe", emailOptIn: false },
+      ],
+      insertNotification: async (x: { userId: string; milestone: number }) => {
+        const k = `${x.userId}|${x.milestone}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      },
+    } as unknown as FollowRepository;
+    const svc = new FollowService(
+      repo, { send: async (m) => void queued.push(m) }, { sendOtp: async () => {}, send: async () => {} }, clock, hasher, "",
+    );
+    const opportunity = { id: "o1", title: "Beca", closesAt: "2027-01-10" };
+    expect(await svc.announce(opportunity)).toEqual({ notified: 2, emails: 1 });
+    expect(await svc.announce(opportunity)).toEqual({ notified: 0, emails: 0 });
+    expect(queued[0]!.title).toContain("2027-01-10");
+  });
+});
