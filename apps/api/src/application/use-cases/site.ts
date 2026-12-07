@@ -4,7 +4,7 @@ import { fileUrl, readImage } from "../../domain/image";
 import type { AuditLog, FileStorage, Hasher, StoredFile } from "../ports";
 
 /** Cuántas fotos admite cada lugar. */
-export const MAX_SITE_PHOTOS: Record<PhotoPlace, number> = { portada: 8, ingreso: 4 };
+export const MAX_SITE_PHOTOS: Record<PhotoPlace, number> = { portada: 8, ingreso: 4, logo: 4 };
 
 export interface SitePhotoRecord {
   id: string;
@@ -22,7 +22,7 @@ export interface SitePhotoRepository {
   reorder(ids: string[]): Promise<void>;
 }
 
-/** Fotos del carrusel del inicio y de la pantalla de ingreso. Son públicas. */
+/** Fotos del carrusel del inicio, de la pantalla de ingreso y del logo. Son públicas. */
 export class SiteService {
   constructor(
     private readonly repo: SitePhotoRepository,

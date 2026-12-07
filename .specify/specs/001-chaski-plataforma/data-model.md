@@ -35,7 +35,7 @@ erDiagram
 | `reports` | `mentor_id`, `reporter_id`, `reason`, `status` | Los cierra un moderador |
 | `follows` | `(user_id, opportunity_id)` | |
 | `notifications` | `milestone`, `title`, `read_at`, `emailed_at` | Única por `(user_id, opportunity_id, milestone)` |
-| `site_photos` | `image_key`, `caption`, `position`, `place` (portada, ingreso) | Máximo 8 en portada y 4 en el ingreso |
+| `site_photos` | `image_key`, `caption`, `position`, `place` (portada, ingreso, logo) | Máximo 8 en portada, 4 en el ingreso y 4 de logo |
 | `site_posts` | `kind` (aviso, faq), `title`, `body`, `audience` (todos, estudiantes, mentores), `active` | Solo el admin escribe |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `detail` | Cambios importantes |
 

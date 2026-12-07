@@ -1,3 +1,4 @@
+import { Logo } from "../ui/Logo";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useSession } from "../../features/auth/useSession";
@@ -40,7 +41,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-stone-200/70 bg-(--surface)/90 backdrop-blur-lg">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 text-xl font-bold text-ink">
-            <img src="/favicon.svg" alt="" className="h-9 w-9 shrink-0" /> Chaski
+            <Logo /> Chaski
           </Link>
           <nav className="mx-auto hidden items-center gap-1 lg:flex">{links}</nav>
           <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
@@ -72,7 +73,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <footer className="bg-night pb-24 pt-12 text-sm text-slate-400">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-[2fr_1fr_1fr]">
           <div>
-            <p className="flex items-center gap-2 text-lg font-bold text-white"><img src="/favicon.svg" alt="" className="h-8 w-8" /> Chaski</p>
+            <p className="flex items-center gap-2 text-lg font-bold text-white"><Logo className="h-8 w-8" /> Chaski</p>
             <p className="mt-3 max-w-xs">Hecho para los jóvenes de Chilcas, La Mar, Ayacucho, que quieren seguir estudiando. Gratis.</p>
           </div>
           <nav aria-label="Explorar" className="flex flex-col gap-2">

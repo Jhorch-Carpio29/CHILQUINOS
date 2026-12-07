@@ -127,6 +127,8 @@ Web app: `apps/api/src/`, `apps/web/src/`, `packages/contracts/`, pruebas en `ap
 - [x] T078 [US5] Perfil público con línea de tiempo, panel de confianza y documentos
 - [x] T079 [US5] Verificación de documentos en el panel de administración
 - [x] T080 Aviso y reintento cuando la verificación antirrobots no carga
+- [x] T081 [US9] Imagen propia (o varias que rotan) para el logo desde el panel
+- [x] T082 [US9] El carrusel del inicio avanza aunque el puntero esté encima
 
 ## Pendiente
 - [ ] Piloto en Chilcas · Notificaciones push · Linter · Recorridos de extremo a extremo en CI

@@ -1,3 +1,4 @@
+import { Logo } from "../ui/Logo";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { STAFF_ROLES, useSession } from "../../features/auth/useSession";
@@ -99,7 +100,7 @@ export function AppShell({ area, children }: { area: Area; children: ReactNode }
       {open && <button type="button" aria-label="Cerrar menú" className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-stone-200/70 bg-(--surface) transition-transform lg:visible lg:translate-x-0 ${open ? "translate-x-0" : "invisible -translate-x-full"}`}>
         <div className="flex items-center justify-between px-5 py-4">
-          <Link to="/" className="flex items-center gap-2 text-xl font-bold"><img src="/favicon.svg" alt="" className="h-9 w-9" /> Chaski</Link>
+          <Link to="/" className="flex items-center gap-2 text-xl font-bold"><Logo /> Chaski</Link>
           <button type="button" aria-label="Cerrar menú" className="cursor-pointer p-1 text-stone-500 lg:hidden" onClick={() => setOpen(false)}><Icon name="close" /></button>
         </div>
         <div className="accent-bg mx-4 rounded-2xl p-4 text-white shadow-lg">

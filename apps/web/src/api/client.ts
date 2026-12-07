@@ -138,6 +138,7 @@ export const api = {
   setBlocked: ({ id, blocked }: { id: string; blocked: boolean }) => send<{ ok: true }>("PUT", `/admin/users/${id}/blocked`, { blocked }),
   sitePhotos: () => request<{ items: SitePhoto[] }>("/site/photos"),
   loginPhotos: () => request<{ items: SitePhoto[] }>("/site/photos?place=ingreso"),
+  logoPhotos: () => request<{ items: SitePhoto[] }>("/site/photos?place=logo"),
   addSitePhoto: (image: Blob, caption: string, place: PhotoPlace = "portada") =>
     request<{ items: SitePhoto[] }>(`/admin/site/photos${qs({ caption, place })}`, { method: "POST", body: image, headers: { "Content-Type": "image/jpeg" } }),
   captionSitePhoto: ({ id, caption }: { id: string; caption: string | null }) => send<{ items: SitePhoto[] }>("PUT", `/admin/site/photos/${id}`, { caption }),

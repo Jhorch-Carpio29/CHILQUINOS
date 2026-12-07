@@ -32,7 +32,7 @@ Ingresa con el correo del propietario y entra al **Panel**.
 | Resumen | Cifras, gráficos y pendientes |
 | Convocatorias | Publicar con fuente y afiche; "avisar" a estudiantes |
 | Instituciones | Universidades e institutos |
-| Portada e ingreso | **Inicio**: hasta 8 fotos. **Pantalla de ingreso**: hasta 4 fotos distintas (si no hay, usa las del inicio) |
+| Portada e ingreso | **Inicio**: hasta 8 fotos. **Pantalla de ingreso**: hasta 4 fotos distintas (si no hay, usa las del inicio). **Logo de Chaski**: hasta 4 imágenes cuadradas para el icono; con dos o más cambian solas |
 | Comunicados | Mensajes para todos, estudiantes o mentores |
 | Preguntas frecuentes | Lo que ve el público al final del inicio |
 | Mentores | Filtrar y buscar, **Revisar** → aprobar, pedir cambios, destacar, suspender, atender reportes, **verificar o rechazar documentos** y descargar la lista |

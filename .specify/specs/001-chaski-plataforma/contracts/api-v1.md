@@ -25,7 +25,7 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `GET /opportunities/{id}` | Detalle con fuente y fecha |
 | `GET /institutions` | Instituciones |
 | `GET /mentors`, `GET /mentors/{id}` | Mentores aprobados, destacados primero; el contacto solo para estudiantes autorizados. El dueño y la moderación ven la vista previa. `verifiedStudies` es público; `documents` y los enlaces solo llegan a quien puede contactar |
-| `GET /site/photos?place=` | Fotos de `portada` (por defecto) o de `ingreso` |
+| `GET /site/photos?place=` | Fotos de `portada` (por defecto), de `ingreso` o del `logo` |
 | `GET /site/posts` | Comunicados y preguntas visibles para quien consulta |
 | `GET /files/covers/{id}/{archivo}`, `GET /files/site/{id}/{archivo}` | Imágenes públicas |
 | `GET /files/avatars/{usuario}/{archivo}` | Foto de cuenta, según la regla de ADR 0003 |

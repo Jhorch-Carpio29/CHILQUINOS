@@ -173,6 +173,7 @@ Como administrador, subo fotos reales que se ven en el carrusel del inicio y en 
 
 1. **Given** menos de 8 fotos, **When** el administrador sube, ordena o pone texto, **Then** el inicio y el ingreso muestran el cambio
 2. **Given** 8 fotos ya cargadas, **When** intenta subir otra, **Then** se rechaza
+3. **Given** dos o más imágenes de logo, **When** alguien navega, **Then** el icono junto a "Chaski" cambia solo; sin imágenes se ve el dibujo de los cerros
 
 ---
 
@@ -262,7 +263,7 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 | FR-021 | Ver el resumen: totales, registros por día, vigentes por tipo, personas por rol, próximos cierres y lo más seguido |
 | FR-022 | Cambiar roles, suspender cuentas y descargar la lista de usuarios (CSV) |
 | FR-023 | Registrar quién hizo cada cambio importante |
-| FR-024 | Gestionar por separado las fotos de portada y las de la pantalla de ingreso (subir varias, ordenar, poner texto, quitar) |
+| FR-024 | Gestionar por separado las fotos de portada, las de la pantalla de ingreso y las imágenes del logo (subir varias, ordenar, quitar; texto en portada e ingreso). El carrusel y el logo cambian solos |
 | FR-025 | Publicar, editar, ocultar y eliminar comunicados y preguntas frecuentes |
 
 #### Interfaz

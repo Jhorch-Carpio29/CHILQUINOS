@@ -68,7 +68,7 @@ export type AdminUser = User & { avatarUrl: string | null; blocked: boolean };
 /* ───────── Portada ───────── */
 export const photoCaptionSchema = z.object({ caption: z.string().max(120).nullable() });
 export const photoOrderSchema = z.object({ ids: z.array(z.string()).max(20) });
-export const PHOTO_PLACES = ["portada", "ingreso"] as const;
+export const PHOTO_PLACES = ["portada", "ingreso", "logo"] as const;
 export const photoPlaceSchema = z.enum(PHOTO_PLACES);
 export type PhotoPlace = z.infer<typeof photoPlaceSchema>;
 

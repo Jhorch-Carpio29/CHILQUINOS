@@ -4,15 +4,17 @@ import type { PhotoPlace, SitePhoto } from "@chaski/contracts";
 import { api } from "../../api/client";
 import { Carousel } from "../../shared/ui/Carousel";
 import { Icon } from "../../shared/ui/Icon";
+import { Logo } from "../../shared/ui/Logo";
 import { useFeedback } from "../../shared/ui/feedback";
 import { useUploadPhotos } from "./useUploadPhotos";
 
 const PLACES: Record<PhotoPlace, { label: string; key: string; max: number; list: typeof api.sitePhotos; preview: string; empty: string }> = {
   portada: { label: "Inicio (portada)", key: "site-photos", max: 8, list: api.sitePhotos, preview: "Así se ve el carrusel del inicio", empty: "Aún no hay fotos: en el inicio se muestra un paisaje dibujado." },
   ingreso: { label: "Pantalla de ingreso", key: "login-photos", max: 4, list: api.loginPhotos, preview: "Así se ve junto al formulario de ingreso", empty: "Aún no subiste fotos para el ingreso: mientras tanto se usan las de la portada." },
+  logo: { label: "Logo de Chaski", key: "logo-photos", max: 4, list: api.logoPhotos, preview: "Así se ve junto al nombre", empty: "Aún no subiste una imagen: se muestra el dibujo de los cerros." },
 };
 
-function PhotoRow({ photo, position, total, queryKey, onMove }: { photo: SitePhoto; position: number; total: number; queryKey: string; onMove: (step: number) => void }) {
+function PhotoRow({ photo, position, total, queryKey, square, onMove }: { photo: SitePhoto; position: number; total: number; queryKey: string; square: boolean; onMove: (step: number) => void }) {
   const qc = useQueryClient();
   const { toast, confirm } = useFeedback();
   const [caption, setCaption] = useState(photo.caption ?? "");
@@ -27,11 +29,11 @@ function PhotoRow({ photo, position, total, queryKey, onMove }: { photo: SitePho
   return (
     <li className="card flex flex-wrap items-center gap-3">
       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-clay-soft text-sm font-bold text-clay">{position + 1}</span>
-      <img src={photo.url} alt="" className="h-20 w-32 rounded-xl object-cover" />
-      <form className="flex min-w-48 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate({ id: photo.id, caption: caption || null }); }}>
+      <img src={photo.url} alt="" className={`h-20 rounded-xl object-cover ${square ? "w-20" : "w-32"}`} />
+      {square ? <span className="flex-1" /> : <form className="flex min-w-48 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate({ id: photo.id, caption: caption || null }); }}>
         <input className="input mt-0" aria-label={`Texto de la foto ${position + 1}`} maxLength={120} placeholder="Texto: Plaza de Chilcas" value={caption} onChange={(e) => setCaption(e.target.value)} />
         {caption !== (photo.caption ?? "") && <button className="btn" disabled={save.isPending}>Guardar</button>}
-      </form>
+      </form>}
       <div className="flex gap-1">
         <button className="btn-ghost px-3" aria-label="Mostrar antes" disabled={position === 0} onClick={() => onMove(-1)}>↑</button>
         <button className="btn-ghost px-3" aria-label="Mostrar después" disabled={position === total - 1} onClick={() => onMove(1)}>↓</button>
@@ -93,22 +95,30 @@ function PlacePhotos({ place }: { place: PhotoPlace }) {
         className={`flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed p-8 text-center transition ${over ? "border-clay bg-clay-soft" : "border-stone-300 hover:border-clay"}`}
       >
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-clay text-white"><Icon name="camera" className="h-7 w-7" /></span>
-        <span className="text-lg font-bold">{upload.isPending ? "Subiendo…" : "Subir fotos reales"}</span>
+        <span className="text-lg font-bold">{upload.isPending ? "Subiendo…" : place === "logo" ? "Subir imagen del logo" : "Subir fotos reales"}</span>
         <span className="text-sm text-stone-600">Toca aquí o arrastra las fotos. Puedes elegir varias a la vez. {items.length} de {info.max} usadas.</span>
         <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={upload.isPending || free <= 0} onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </label>
-      <p className="text-sm text-stone-500">Usa fotos horizontales de Chilcas, tomadas por ti o con permiso de quien las tomó. Si salen personas, pídeles permiso.</p>
+      <p className="text-sm text-stone-500">
+        {place === "logo"
+          ? "Usa una imagen cuadrada (si no lo es, se recorta al centro). Con dos o más, cambian solas."
+          : "Usa fotos horizontales de Chilcas, tomadas por ti o con permiso de quien las tomó. Si salen personas, pídeles permiso."}
+      </p>
 
       {items.length > 0 ? (
         <>
           <section>
             <h2 className="mb-2 font-bold">{info.preview}</h2>
-            <div className={`relative overflow-hidden rounded-3xl ${place === "ingreso" ? "h-96 max-w-sm" : "h-64 sm:h-80"}`}><Carousel photos={items} controls="bottom-4" /></div>
+            {place === "logo" ? (
+              <p className="card flex w-fit items-center gap-3 text-2xl font-bold"><Logo className="h-14 w-14" /> Chaski</p>
+            ) : (
+              <div className={`relative overflow-hidden rounded-3xl ${place === "ingreso" ? "h-96 max-w-sm" : "h-64 sm:h-80"}`}><Carousel photos={items} controls="bottom-4" /></div>
+            )}
           </section>
           <section>
-            <h2 className="mb-2 font-bold">Orden y textos</h2>
+            <h2 className="mb-2 font-bold">{place === "logo" ? "Orden" : "Orden y textos"}</h2>
             <ul className="space-y-3">
-              {items.map((p, i) => <PhotoRow key={p.id} queryKey={info.key} photo={p} position={i} total={items.length} onMove={(step) => move(i, step)} />)}
+              {items.map((p, i) => <PhotoRow key={p.id} queryKey={info.key} square={place === "logo"} photo={p} position={i} total={items.length} onMove={(step) => move(i, step)} />)}
             </ul>
           </section>
         </>

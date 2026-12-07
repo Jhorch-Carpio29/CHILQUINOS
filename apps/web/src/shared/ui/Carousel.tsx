@@ -2,30 +2,27 @@ import { useEffect, useRef, useState } from "react";
 import type { SitePhoto } from "@chaski/contracts";
 
 /**
- * Carrusel de fotos: avanza solo, se detiene al pasar el puntero o con el botón de pausa,
+ * Carrusel de fotos: avanza solo (aunque el puntero esté encima), se detiene con el botón de pausa,
  * y se maneja con flechas, puntos o deslizando el dedo. Ocupa todo su contenedor.
  */
 export function Carousel({ photos, controls = "bottom-24", caption = "right-4 top-4 sm:right-8" }: { photos: SitePhoto[]; controls?: string; caption?: string }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [hover, setHover] = useState(false);
   const touch = useRef(0);
   const count = photos.length;
   const current = count ? index % count : 0;
   const move = (step: number) => setIndex((current + step + count) % count);
 
   useEffect(() => {
-    if (count < 2 || paused || hover) return;
+    if (count < 2 || paused) return;
     const timer = setTimeout(() => setIndex((current + 1) % count), 6000);
     return () => clearTimeout(timer);
-  }, [count, paused, hover, current]);
+  }, [count, paused, current]);
 
   const round = "flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/45 text-xl text-white backdrop-blur transition hover:bg-black/70";
   return (
     <div
       className="absolute inset-0"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
       onTouchStart={(e) => (touch.current = e.touches[0]!.clientX)}
       onTouchEnd={(e) => {
         const moved = e.changedTouches[0]!.clientX - touch.current;
