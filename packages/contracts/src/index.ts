@@ -23,6 +23,18 @@ export const verifyOtpSchema = z.object({
 });
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
 
+export const passwordSchema = z.string().min(8, "La contraseña necesita al menos 8 caracteres").max(128);
+
+/** Crear la cuenta o poner una contraseña nueva: el código demuestra que el correo es tuyo. */
+export const registerSchema = verifyOtpSchema.extend({
+  password: passwordSchema,
+  name: z.string().trim().min(2).max(80).optional(),
+});
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(128) });
+export type LoginInput = z.infer<typeof loginSchema>;
+
 export const userSchema = z.object({
   id: z.string(),
   email: z.email(),
@@ -49,7 +61,14 @@ export const accountSchema = accountInputSchema.extend({
 export type Account = z.infer<typeof accountSchema>;
 
 /** Fila del panel de usuarios. */
-export type AdminUser = User & { avatarUrl: string | null };
+export type AdminUser = User & { avatarUrl: string | null; blocked: boolean };
+
+/* ───────── Portada ───────── */
+export interface SitePhoto {
+  id: string;
+  url: string;
+  caption: string | null;
+}
 
 /* ───────── Catálogo ───────── */
 export const OPPORTUNITY_KINDS = ["beca", "admision", "curso", "programa"] as const;
@@ -220,7 +239,10 @@ export interface Stats {
   follows: number;
   emailsSent: number;
   openReports: number;
-  /** Registros por día de los últimos 14 días, del más antiguo al más reciente. */
+  byKind: { kind: OpportunityKind; count: number }[];
+  byRole: { role: Role; count: number }[];
+  closingSoonList: { id: string; title: string; closesAt: string }[];
+  /** Registros por día de los últimos 30 días, del más antiguo al más reciente. */
   signups: { day: string; count: number }[];
   mostFollowed: { id: string; title: string; follows: number }[];
 }

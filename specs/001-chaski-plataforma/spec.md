@@ -38,7 +38,7 @@ Cualquier persona consulta instituciones, carreras, becas y convocatorias con fi
 
 ### User Story 2 - Registro por correo y perfil (Priority: P1)
 
-El joven se registra con su correo, recibe un enlace o código de acceso (sin contraseña) y completa su perfil: año de estudios, intereses, presupuesto, si quiere salir del distrito.
+El joven se registra con su correo, confirma su correo con un código, crea su contraseña y completa su perfil: año de estudios, intereses, presupuesto, si quiere salir del distrito.
 
 **Why this priority**: Habilita la personalización, el seguimiento y el contacto con mentores.
 
@@ -156,7 +156,7 @@ Tutorías con IA y modo offline completo (fase posterior), fondo de becas, pagos
 
 ### Functional Requirements
 - **FR-001**: El sistema DEBE mostrar fuente y fecha de verificación en todo dato de convocatorias, becas y costos.
-- **FR-002**: El sistema DEBE autenticar por correo con códigos de un solo uso, sin contraseñas.
+- **FR-002**: El sistema DEBE autenticar con correo y contraseña, verificando el correo con un código de un solo uso (ADR 0004).
 - **FR-003**: El sistema DEBE aplicar control de acceso por rol en el servidor para cada operación.
 - **FR-004**: El sistema DEBE exigir consentimiento de un tutor para que un menor de 18 años contacte mentores.
 - **FR-005**: El sistema DEBE ocultar el contacto del mentor a no autenticados.

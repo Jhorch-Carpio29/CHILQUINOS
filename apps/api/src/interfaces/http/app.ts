@@ -3,6 +3,8 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { zValidator } from "@hono/zod-validator";
 import {
   chatRequestSchema,
+  loginSchema,
+  registerSchema,
   opportunityInputSchema,
   opportunityQuerySchema,
   requestOtpSchema,
@@ -66,6 +68,19 @@ export function createApp(build: (c: Context) => Services) {
   v1.post("/auth/verify-otp", zValidator("json", verifyOtpSchema), async (c) => {
     const { email, code } = c.req.valid("json");
     const { token, user } = await c.get("s").auth.verifyOtp(email, code);
+    rememberSession(c, token);
+    return c.json({ user });
+  });
+  v1.post("/auth/register", zValidator("json", registerSchema), async (c) => {
+    const { token, user } = await c.get("s").auth.register(c.req.valid("json"));
+    rememberSession(c, token);
+    return c.json({ user });
+  });
+  v1.post("/auth/login", zValidator("json", loginSchema), async (c) => {
+    const ip = c.req.header("cf-connecting-ip") ?? "local";
+    if (!(await c.get("s").limiter.hit(`login-ip:${ip}`, 60, 3600))) throw tooMany("Demasiados intentos desde esta red");
+    const { email, password } = c.req.valid("json");
+    const { token, user } = await c.get("s").auth.login(email, password);
     rememberSession(c, token);
     return c.json({ user });
   });

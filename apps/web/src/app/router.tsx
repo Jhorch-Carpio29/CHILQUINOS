@@ -4,7 +4,7 @@ import { Layout } from "../shared/Layout";
 import { NotFound } from "../shared/NotFound";
 import { HomePage } from "../features/HomePage";
 import { CatalogDetail, CatalogList } from "../features/catalog/CatalogPages";
-import { LoginPage } from "../features/auth/LoginPage";
+import { LoginPage, type LoginMode } from "../features/auth/LoginPage";
 import { MentorDetail, MentorList } from "../features/mentors/MentorPages";
 import { BecomeMentorPage } from "../features/mentors/BecomeMentorPage";
 import { RoutePage } from "../features/profile/RoutePage";
@@ -39,6 +39,13 @@ const adminRoute = createRoute({
     return seccion ? { seccion } : {};
   },
 });
+const loginRoute = createRoute({
+  getParentRoute: () => root,
+  path: "/ingresar",
+  component: LoginPage,
+  validateSearch: (s: Record<string, unknown>): { modo?: LoginMode } =>
+    s.modo === "crear" || s.modo === "recuperar" ? { modo: s.modo } : {},
+});
 
 const routeTree = root.addChildren([
   r("/", HomePage),
@@ -46,7 +53,7 @@ const routeTree = root.addChildren([
   r("/perfil", AccountPage),
   catalogRoute,
   r("/convocatorias/$id", CatalogDetail),
-  r("/ingresar", LoginPage),
+  loginRoute,
   r("/mentores", MentorList),
   r("/mentores/$id", MentorDetail),
   r("/ser-mentor", BecomeMentorPage),

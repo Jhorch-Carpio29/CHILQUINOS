@@ -6,6 +6,7 @@ import { InstitutionsAdmin } from "./InstitutionsAdmin";
 import { MentorsAdmin } from "./MentorsAdmin";
 import { OpportunitiesAdmin } from "./OpportunitiesAdmin";
 import { OverviewAdmin } from "./OverviewAdmin";
+import { SiteAdmin } from "./SiteAdmin";
 import { UsersAdmin } from "./UsersAdmin";
 import type { AdminTab } from "./tabs";
 import type { Role } from "@chaski/contracts";
@@ -17,6 +18,7 @@ const TABS: Record<AdminTab, { label: string; subtitle: string; icon: IconName; 
   resumen: { label: "Resumen", subtitle: "Cómo va Chaski hoy.", icon: "chart", roles: ["admin"], panel: <OverviewAdmin /> },
   catalogo: { label: "Convocatorias", subtitle: "Publica, edita y avisa a los estudiantes.", icon: "calendar", roles: ["admin", "curador"], panel: <OpportunitiesAdmin /> },
   instituciones: { label: "Instituciones", subtitle: "Universidades, institutos y entidades.", icon: "building", roles: ["admin", "curador"], panel: <InstitutionsAdmin /> },
+  portada: { label: "Portada", subtitle: "Las fotos que ven al entrar a Chaski.", icon: "camera", roles: ["admin"], panel: <SiteAdmin /> },
   mentores: { label: "Mentores", subtitle: "Aprueba perfiles y atiende reportes.", icon: "shield", roles: ["admin", "moderador"], panel: <MentorsAdmin /> },
   usuarios: { label: "Usuarios y roles", subtitle: "Quién puede hacer qué.", icon: "users", roles: ["admin"], panel: <UsersAdmin /> },
   actividad: { label: "Actividad", subtitle: "Quién hizo cada cambio importante.", icon: "flag", roles: ["admin"], panel: <ActivityAdmin /> },
@@ -35,8 +37,8 @@ export function AdminPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
-      <aside className="h-fit rounded-2xl bg-ink p-2 text-white shadow-soft lg:sticky lg:top-24">
-        <p className="hidden px-3 pb-3 pt-2 text-xs font-semibold uppercase tracking-widest text-stone-400 lg:block">Panel de {ROLE_INFO[mainRole(user.roles)].label}</p>
+      <aside className="card h-fit min-w-0 p-2 lg:sticky lg:top-24">
+        <p className="hidden px-3 pb-3 pt-2 text-xs font-bold uppercase tracking-widest text-stone-500 lg:block">Panel de {ROLE_INFO[mainRole(user.roles)].label}</p>
         <nav aria-label="Secciones del panel" className="flex gap-1 overflow-x-auto lg:flex-col">
           {visible.map((id) => (
             <Link
@@ -44,7 +46,7 @@ export function AdminPage() {
               to="/admin"
               search={{ seccion: id }}
               aria-current={tab === id ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-white text-ink" : "text-stone-300 hover:bg-white/10 hover:text-white"}`}
+              className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-gradient-to-r from-clay to-orange-600 text-white shadow-md" : "text-stone-600 hover:bg-stone-100 hover:text-ink"}`}
             >
               <Icon name={TABS[id].icon} className="h-4 w-4" /> {TABS[id].label}
             </Link>

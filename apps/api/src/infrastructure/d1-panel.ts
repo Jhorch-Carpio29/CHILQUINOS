@@ -1,6 +1,7 @@
 import type { Institution, Stats } from "@chaski/contracts";
 import type { StatsReader } from "../application/ports";
 import type { InstitutionRepository } from "../application/use-cases/institutions";
+import type { SitePhotoRecord, SitePhotoRepository } from "../application/use-cases/site";
 
 export class D1InstitutionRepository implements InstitutionRepository {
   constructor(private readonly db: D1Database) {}
@@ -23,6 +24,20 @@ export class D1InstitutionRepository implements InstitutionRepository {
   }
   async remove(id: string) {
     await this.db.prepare("DELETE FROM institutions WHERE id = ?").bind(id).run();
+  }
+}
+
+export class D1SitePhotoRepository implements SitePhotoRepository {
+  constructor(private readonly db: D1Database) {}
+
+  async list() {
+    return (await this.db.prepare("SELECT id, image_key AS key, caption FROM site_photos ORDER BY created_at").all<SitePhotoRecord>()).results;
+  }
+  async add(p: SitePhotoRecord) {
+    await this.db.prepare("INSERT INTO site_photos (id, image_key, caption) VALUES (?,?,?)").bind(p.id, p.key, p.caption).run();
+  }
+  async remove(id: string) {
+    await this.db.prepare("DELETE FROM site_photos WHERE id = ?").bind(id).run();
   }
 }
 
@@ -53,7 +68,7 @@ export class D1StatsReader implements StatsReader {
 
     const perDay = await this.db
       .prepare("SELECT substr(created_at,1,10) AS day, COUNT(*) AS count FROM users WHERE substr(created_at,1,10) > ? GROUP BY 1")
-      .bind(day(now, -14))
+      .bind(day(now, -30))
       .all<{ day: string; count: number }>();
     const mostFollowed = await this.db
       .prepare(
@@ -62,15 +77,28 @@ export class D1StatsReader implements StatsReader {
       )
       .all<{ id: string; title: string; follows: number }>();
 
+    const byKind = await this.db
+      .prepare("SELECT kind, COUNT(*) AS count FROM opportunities WHERE closes_at IS NULL OR closes_at >= ? GROUP BY kind")
+      .bind(today)
+      .all<Stats["byKind"][number]>();
+    const byRole = await this.db.prepare("SELECT role, COUNT(*) AS count FROM user_roles GROUP BY role").all<Stats["byRole"][number]>();
+    const closing = await this.db
+      .prepare("SELECT id, title, closes_at AS closesAt FROM opportunities WHERE closes_at >= ? ORDER BY closes_at LIMIT 5")
+      .bind(today)
+      .all<Stats["closingSoonList"][number]>();
+
     return {
+      byKind: byKind.results,
+      byRole: byRole.results,
+      closingSoonList: closing.results,
       users: { total: t("users"), students: t("students"), newThisWeek: t("newThisWeek") },
       opportunities: { open: t("open"), closingSoon: t("closingSoon") },
       mentors: { approved: t("approved"), pending: t("pending") },
       follows: t("follows"),
       emailsSent: t("emailsSent"),
       openReports: t("openReports"),
-      signups: Array.from({ length: 14 }, (_, i) => {
-        const d = day(now, i - 13);
+      signups: Array.from({ length: 30 }, (_, i) => {
+        const d = day(now, i - 29);
         return { day: d, count: perDay.results.find((r) => r.day === d)?.count ?? 0 };
       }),
       mostFollowed: mostFollowed.results,

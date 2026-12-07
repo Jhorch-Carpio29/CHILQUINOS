@@ -2,6 +2,7 @@ import type { Role } from "@chaski/contracts";
 import type {
   AuditLog,
   AuditReader,
+  CredentialRepository,
   Hasher,
   OtpRepository,
   SessionRepository,
@@ -19,6 +20,7 @@ interface UserRow {
   email: string;
   name: string | null;
   created_at: string;
+  blocked_at: string | null;
 }
 
 async function withRoles(db: D1Database, rows: UserRow[]): Promise<UserRecord[]> {
@@ -34,11 +36,12 @@ async function withRoles(db: D1Database, rows: UserRow[]): Promise<UserRecord[]>
     email: r.email,
     name: r.name,
     createdAt: r.created_at,
+    blocked: !!r.blocked_at,
     roles: results.filter((x) => x.user_id === r.id).map((x) => x.role),
   }));
 }
 
-export class D1UserRepository implements UserRepository {
+export class D1UserRepository implements UserRepository, CredentialRepository {
   constructor(private readonly db: D1Database, private readonly hasher: Hasher) {}
 
   async findByEmail(email: string) {
@@ -71,6 +74,19 @@ export class D1UserRepository implements UserRepository {
   async list() {
     const { results } = await this.db.prepare("SELECT * FROM users ORDER BY created_at DESC LIMIT 500").all<UserRow>();
     return withRoles(this.db, results);
+  }
+  async setName(userId: string, name: string) {
+    await this.db.prepare("UPDATE users SET name = ? WHERE id = ?").bind(name, userId).run();
+  }
+  async setBlocked(userId: string, blocked: boolean) {
+    await this.db.prepare("UPDATE users SET blocked_at = ? WHERE id = ?").bind(blocked ? new Date().toISOString() : null, userId).run();
+  }
+  async passwordHash(userId: string) {
+    const row = await this.db.prepare("SELECT password_hash FROM users WHERE id = ?").bind(userId).first<{ password_hash: string | null }>();
+    return row?.password_hash ?? null;
+  }
+  async setPassword(userId: string, hash: string) {
+    await this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(hash, userId).run();
   }
   async avatarKeys() {
     const { results } = await this.db
@@ -116,7 +132,7 @@ export class D1SessionRepository implements SessionRepository {
   async findUser(tokenHash: string, now: string) {
     const row = await this.db
       .prepare(
-        "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+        "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.blocked_at IS NULL",
       )
       .bind(tokenHash, now)
       .first<UserRow>();
@@ -127,6 +143,9 @@ export class D1SessionRepository implements SessionRepository {
   }
   async delete(tokenHash: string) {
     await this.db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+  }
+  async deleteAll(userId: string) {
+    await this.db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
   }
 }
 

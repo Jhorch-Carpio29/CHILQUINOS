@@ -8,6 +8,7 @@ import type { MentorService } from "../../application/use-cases/mentors";
 import type { ProfileService } from "../../application/use-cases/profile";
 import type { CoverService } from "../../application/use-cases/covers";
 import type { InstitutionService } from "../../application/use-cases/institutions";
+import type { SiteService } from "../../application/use-cases/site";
 import type { AuditLog, AuditReader, RateLimiter, StatsReader, UserRecord, UserRepository } from "../../application/ports";
 import { forbidden, unauthorized } from "../../domain/errors";
 import { can, type Permission } from "../../domain/permissions";
@@ -19,6 +20,7 @@ export interface Services {
   activity: AuditReader;
   institutions: InstitutionService;
   stats: StatsReader;
+  site: SiteService;
   catalog: CatalogService;
   chat: ChatService;
   profiles: ProfileService;

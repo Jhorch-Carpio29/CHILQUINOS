@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ROLES, type Role } from "@chaski/contracts";
+import { ROLES, type AdminUser, type Role } from "@chaski/contracts";
 import { api } from "../../api/client";
 import { Avatar } from "../../shared/ui/Avatar";
 import { ROLE_INFO } from "../../shared/roles";
+import { formatDate } from "../../shared/dates";
 import { useSession } from "../auth/useSession";
 import { useFeedback } from "../../shared/ui/feedback";
+import { downloadCsv } from "./csv";
 
 export function UsersAdmin() {
   const qc = useQueryClient();
@@ -14,11 +16,14 @@ export function UsersAdmin() {
   const users = useQuery({ queryKey: ["admin-users"], queryFn: api.users });
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Role | "">("");
-  const save = useMutation({
-    mutationFn: ({ id, roles }: { id: string; roles: Role[] }) => api.setRoles(id, roles),
-    onSuccess: () => { toast("Roles actualizados."); qc.invalidateQueries({ queryKey: ["admin-users"] }); qc.invalidateQueries({ queryKey: ["stats"] }); },
-    onError: (e: Error) => toast(e.message, "error"),
-  });
+  const done = (text: string) => () => {
+    toast(text);
+    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    qc.invalidateQueries({ queryKey: ["stats"] });
+  };
+  const onError = (e: Error) => toast(e.message, "error");
+  const save = useMutation({ mutationFn: ({ id, roles }: { id: string; roles: Role[] }) => api.setRoles(id, roles), onSuccess: done("Roles actualizados."), onError });
+  const block = useMutation({ mutationFn: api.setBlocked, onSuccess: done("Cuenta actualizada."), onError });
   const items = (users.data?.items ?? []).filter(
     (u) => (!filter || u.roles.includes(filter)) && `${u.email} ${u.name ?? ""}`.toLowerCase().includes(q.toLowerCase()),
   );
@@ -34,6 +39,22 @@ export function UsersAdmin() {
     if (ok) save.mutate({ id, roles: on ? roles.filter((r) => r !== role) : [...roles, role] });
   };
 
+  const toggleBlock = async (u: AdminUser) => {
+    const ok = await confirm({
+      title: u.blocked ? "¿Reactivar la cuenta?" : "¿Suspender la cuenta?",
+      text: u.blocked ? `${u.email} podrá volver a entrar.` : `${u.email} saldrá de todos sus dispositivos y no podrá entrar hasta que la reactives.`,
+      action: u.blocked ? "Reactivar" : "Suspender",
+      danger: !u.blocked,
+    });
+    if (ok) block.mutate({ id: u.id, blocked: !u.blocked });
+  };
+
+  const exportList = () =>
+    downloadCsv("chaski-usuarios.csv", [
+      ["Nombre", "Correo", "Roles", "Registro", "Estado"],
+      ...items.map((u) => [u.name ?? "", u.email, u.roles.map((r) => ROLE_INFO[r].label).join(" / "), u.createdAt.slice(0, 10), u.blocked ? "Suspendida" : "Activa"]),
+    ]);
+
   return (
     <div className="space-y-4">
       <details className="card">
@@ -47,20 +68,31 @@ export function UsersAdmin() {
           ))}
         </dl>
       </details>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <input className="input mt-0 max-w-xs" aria-label="Buscar persona" placeholder="Buscar por nombre o correo" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input mt-0 w-auto" aria-label="Filtrar por rol" value={filter} onChange={(e) => setFilter(e.target.value as Role | "")}>
           <option value="">Todos los roles</option>
           {ROLES.map((r) => <option key={r} value={r}>{ROLE_INFO[r].label}</option>)}
         </select>
+        <span className="text-sm text-stone-500">{items.length} persona(s)</span>
+        <button className="btn-ghost ml-auto" disabled={!items.length} onClick={exportList}>Descargar lista (Excel)</button>
       </div>
       {items.map((u) => (
-        <section key={u.id} className="card flex flex-wrap items-center gap-4">
+        <section key={u.id} className={`card flex flex-wrap items-center gap-4 ${u.blocked ? "border-red-300" : ""}`}>
           <Avatar src={u.avatarUrl} name={u.name || u.email} />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-bold">{u.name || "Sin nombre todavía"}{u.id === me?.id && <span className="chip ml-2">Tú</span>}</p>
-            <p className="truncate text-sm text-stone-500">{u.email}</p>
+            <p className="truncate font-bold">
+              {u.name || "Sin nombre todavía"}
+              {u.id === me?.id && <span className="chip ml-2">Tú</span>}
+              {u.blocked && <span className="ml-2 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">Suspendida</span>}
+            </p>
+            <p className="truncate text-sm text-stone-500">{u.email} · desde {formatDate(u.createdAt)}</p>
           </div>
+          {u.id !== me?.id && (
+            <button className={`btn-ghost ${u.blocked ? "" : "text-red-700"}`} disabled={block.isPending} onClick={() => void toggleBlock(u)}>
+              {u.blocked ? "Reactivar" : "Suspender"}
+            </button>
+          )}
           <fieldset className="flex w-full flex-wrap gap-2">
             <legend className="sr-only">Roles de {u.email}</legend>
             {ROLES.map((r) => {

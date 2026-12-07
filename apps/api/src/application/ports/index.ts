@@ -6,6 +6,7 @@ export interface UserRecord {
   name: string | null;
   roles: Role[];
   createdAt: string;
+  blocked?: boolean;
 }
 
 export interface UserRepository {
@@ -18,6 +19,19 @@ export interface UserRepository {
   list(): Promise<UserRecord[]>;
   /** Clave de la foto por usuario, solo de quienes tienen. */
   avatarKeys(): Promise<Map<string, string>>;
+  setName(userId: string, name: string): Promise<void>;
+  setBlocked(userId: string, blocked: boolean): Promise<void>;
+}
+
+export interface CredentialRepository {
+  passwordHash(userId: string): Promise<string | null>;
+  setPassword(userId: string, hash: string): Promise<void>;
+}
+
+export interface PasswordHasher {
+  hash(password: string): Promise<string>;
+  /** Con `stored` nulo hace el mismo trabajo y devuelve false, para no revelar qué correos existen. */
+  verify(password: string, stored: string | null): Promise<boolean>;
 }
 
 export interface OtpRepository {
@@ -33,6 +47,7 @@ export interface SessionRepository {
   findUser(tokenHash: string, now: string): Promise<UserRecord | null>;
   extend(tokenHash: string, expiresAt: string): Promise<void>;
   delete(tokenHash: string): Promise<void>;
+  deleteAll(userId: string): Promise<void>;
 }
 
 export interface Mailer {

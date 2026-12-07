@@ -75,3 +75,10 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T049 Confirmaciones y avisos propios, siluetas de carga y pie de página
 - [x] T050 Avance del perfil, "Mis fechas", vista por fecha y botón compartir
 - [ ] T051 Publicación automática desde GitHub (flujo listo; falta el secreto `CLOUDFLARE_API_TOKEN`)
+
+## Fase 10 — Cuentas, tema y portada
+- [x] T052 Ingreso con correo y contraseña (ADR 0004)
+- [x] T053 Suspender cuentas y descargar la lista de usuarios
+- [x] T054 Modo claro y oscuro
+- [x] T055 Resumen del panel con gráficos
+- [x] T056 Portada a todo el ancho con fotos subidas por el administrador

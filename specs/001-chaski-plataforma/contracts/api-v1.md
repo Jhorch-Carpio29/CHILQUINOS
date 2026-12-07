@@ -52,3 +52,13 @@ Compatibilidad: cambios incompatibles requieren `/v2`. Todo cambio de ruta actua
 | `POST /v1/admin/institutions` | `catalog:write` | Crea una (el enlace solo puede ser `http` o `https`) |
 | `PUT/DELETE /v1/admin/institutions/{id}` | `catalog:write` | Edita o elimina; sus convocatorias quedan sin institución |
 | `GET /v1/admin/stats` | `users:manage` | Totales, registros por día y lo más seguido |
+
+## Contraseña, suspensión y portada
+
+| Método y ruta | Quién | Descripción |
+|---|---|---|
+| `POST /v1/auth/register` | público, con el código del correo | Crea la cuenta o cambia la contraseña y abre sesión |
+| `POST /v1/auth/login` | público (8 por 15 min por correo) | Correo y contraseña |
+| `PUT /v1/admin/users/{id}/blocked` | `users:manage` | Suspende o reactiva; suspender cierra sus sesiones |
+| `GET /v1/site/photos`, `GET /v1/files/site/{id}/{archivo}` | público | Fotos de portada |
+| `POST /v1/admin/site/photos?caption=`, `DELETE /v1/admin/site/photos/{id}` | `users:manage` | Hasta 8 fotos de 2 MB |

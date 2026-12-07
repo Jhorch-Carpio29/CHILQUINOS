@@ -6,6 +6,7 @@ import { useSession, STAFF_ROLES } from "../features/auth/useSession";
 import { useAccount } from "../features/account/useAccount";
 import { ChatWidget } from "../features/chat/ChatWidget";
 import { Avatar } from "./ui/Avatar";
+import { ThemeToggle } from "./ui/ThemeToggle";
 import { Icon, type IconName } from "./ui/Icon";
 import { RoleBadges } from "./ui/RoleBadge";
 import { ROLE_INFO, mainRole } from "./roles";
@@ -44,7 +45,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur dark:bg-[#1c1a19]/95">
         {user && <div className={`h-1 bg-gradient-to-r ${ROLE_INFO[mainRole(user.roles)].band}`} />}
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link to="/" className="flex items-center gap-2 text-lg font-extrabold text-clay">
@@ -52,7 +53,9 @@ export function Layout() {
           </Link>
           <nav className="ml-4 hidden items-center gap-1 lg:flex">{links}</nav>
           <div className="ml-auto flex items-center gap-2">
-            {!user && <Link to="/ingresar" className="btn">Ingresar</Link>}
+            <ThemeToggle />
+            {!user && <Link to="/ingresar" className="btn-ghost">Ingresar</Link>}
+            {!user && <Link to="/ingresar" search={{ modo: "crear" }} className="btn hidden sm:inline-flex">Crear cuenta</Link>}
             {hasRole("joven") && (
               <Link to="/avisos" className="relative rounded-full p-2 text-stone-600 hover:bg-stone-100" aria-label={`Mis avisos: ${unread} sin leer`}>
                 <Icon name="bell" />
@@ -96,7 +99,7 @@ export function Layout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
-      <footer className="border-t border-stone-200 bg-ink pb-24 pt-10 text-sm text-stone-400">
+      <footer className="border-t border-stone-200 bg-[#1c1917] pb-24 pt-10 text-sm text-stone-400">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-[2fr_1fr_1fr]">
           <div>
             <p className="text-lg font-extrabold text-white">Chaski</p>

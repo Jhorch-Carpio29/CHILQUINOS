@@ -7,6 +7,8 @@ import type {
   Institution,
   InstitutionInput,
   Stats,
+  RegisterInput,
+  SitePhoto,
   Mentor,
   MentorInput,
   Notification,
@@ -90,6 +92,8 @@ export const api = {
   requestOtp: (email: string) => request<{ ok: true }>("/auth/request-otp", { method: "POST", body: JSON.stringify({ email }) }),
   verifyOtp: (email: string, code: string) =>
     request<{ user: User }>("/auth/verify-otp", { method: "POST", body: JSON.stringify({ email, code }) }),
+  login: (email: string, password: string) => send<{ user: User }>("POST", "/auth/login", { email, password }),
+  register: (b: RegisterInput) => send<{ user: User }>("POST", "/auth/register", b),
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
 
   opportunities: (q: Partial<OpportunityQuery>) => request<{ items: Opportunity[]; total: number }>(`/opportunities${qs(q)}`),
@@ -107,6 +111,11 @@ export const api = {
   updateInstitution: ({ id, body }: { id: string; body: InstitutionInput }) => send<Institution>("PUT", `/admin/institutions/${id}`, body),
   deleteInstitution: (id: string) => send<void>("DELETE", `/admin/institutions/${id}`),
   stats: () => request<Stats>("/admin/stats"),
+  setBlocked: ({ id, blocked }: { id: string; blocked: boolean }) => send<{ ok: true }>("PUT", `/admin/users/${id}/blocked`, { blocked }),
+  sitePhotos: () => request<{ items: SitePhoto[] }>("/site/photos"),
+  addSitePhoto: (image: Blob, caption: string) =>
+    request<{ items: SitePhoto[] }>(`/admin/site/photos${qs({ caption })}`, { method: "POST", body: image, headers: { "Content-Type": "image/jpeg" } }),
+  removeSitePhoto: (id: string) => send<void>("DELETE", `/admin/site/photos/${id}`),
 
   users: () => request<{ items: AdminUser[] }>("/admin/users"),
   setRoles: (id: string, roles: string[]) => request<{ ok: true }>(`/admin/users/${id}/roles`, { method: "PUT", body: JSON.stringify({ roles }) }),

@@ -1,8 +1,10 @@
 import type { Role } from "@chaski/contracts";
-import { DomainError, tooMany, unauthorized } from "../../domain/errors";
+import { DomainError, forbidden, tooMany, unauthorized } from "../../domain/errors";
 import type {
   Clock,
+  CredentialRepository,
   Hasher,
+  PasswordHasher,
   Mailer,
   OtpRepository,
   RateLimiter,
@@ -24,6 +26,8 @@ export interface AuthDeps {
   clock: Clock;
   hasher: Hasher;
   limiter: RateLimiter;
+  credentials: CredentialRepository;
+  passwords: PasswordHasher;
   /** Correos que reciben automáticamente el rol admin. */
   adminEmails: string[];
 }
@@ -51,29 +55,64 @@ export class AuthService {
 
   async verifyOtp(rawEmail: string, code: string): Promise<{ token: string; user: UserRecord }> {
     const email = rawEmail.trim().toLowerCase();
-    const { otps, hasher, clock, users, sessions } = this.deps;
-    const now = clock.now();
+    await this.consumeOtp(email, code);
+    return this.openSession(await this.findOrCreate(email), email);
+  }
 
-    const active = await otps.findActive(email, now.toISOString());
+  /** Crea la cuenta o cambia la contraseña. Cierra las sesiones que hubiera. */
+  async register(input: { email: string; code: string; password: string; name?: string }) {
+    const email = input.email.trim().toLowerCase();
+    const { users, credentials, passwords, sessions } = this.deps;
+    await this.consumeOtp(email, input.code);
+    let user = await this.findOrCreate(email);
+    await credentials.setPassword(user.id, await passwords.hash(input.password));
+    if (input.name && !user.name) {
+      await users.setName(user.id, input.name);
+      user = { ...user, name: input.name };
+    }
+    await sessions.deleteAll(user.id);
+    return this.openSession(user, email);
+  }
+
+  async login(rawEmail: string, password: string) {
+    const email = rawEmail.trim().toLowerCase();
+    const { limiter, users, credentials, passwords } = this.deps;
+    if (!(await limiter.hit(`login:${email}`, 8, 900))) throw tooMany("Demasiados intentos. Espera unos minutos.");
+    const user = await users.findByEmail(email);
+    const stored = user ? await credentials.passwordHash(user.id) : null;
+    const ok = await passwords.verify(password, stored);
+    if (!user || !ok) throw unauthorized("Correo o contraseña incorrectos");
+    return this.openSession(user, email);
+  }
+
+  /** Suspender expulsa de inmediato de todos los dispositivos. */
+  async setBlocked(userId: string, blocked: boolean): Promise<void> {
+    await this.deps.users.setBlocked(userId, blocked);
+    if (blocked) await this.deps.sessions.deleteAll(userId);
+  }
+
+  private async consumeOtp(email: string, code: string): Promise<void> {
+    const { otps, hasher, clock } = this.deps;
+    const now = clock.now().toISOString();
+    const active = await otps.findActive(email, now);
     if (!active || active.attempts >= MAX_ATTEMPTS) throw unauthorized("Código inválido o vencido");
-
-    const candidate = await hasher.sha256(`${email}:${code}`);
-    if (candidate !== active.codeHash) {
+    if ((await hasher.sha256(`${email}:${code}`)) !== active.codeHash) {
       await otps.incrementAttempts(active.id);
       throw unauthorized("Código inválido o vencido");
     }
-    await otps.markUsed(active.id, now.toISOString());
+    await otps.markUsed(active.id, now);
+  }
 
-    let user = await users.findByEmail(email);
-    if (!user) user = await users.create(email);
-    user = await this.ensureRoles(user, email);
+  private async findOrCreate(email: string) {
+    return (await this.deps.users.findByEmail(email)) ?? (await this.deps.users.create(email));
+  }
 
+  private async openSession(found: UserRecord, email: string): Promise<{ token: string; user: UserRecord }> {
+    if (found.blocked) throw forbidden("Tu cuenta está suspendida. Escribe al administrador.");
+    const { hasher, sessions, clock } = this.deps;
+    const user = await this.ensureRoles(found, email);
     const token = hasher.randomToken();
-    await sessions.create(
-      await hasher.sha256(token),
-      user.id,
-      plus(now, SESSION_TTL_DAYS * 86_400_000),
-    );
+    await sessions.create(await hasher.sha256(token), user.id, plus(clock.now(), SESSION_TTL_DAYS * 86_400_000));
     return { token, user };
   }
 

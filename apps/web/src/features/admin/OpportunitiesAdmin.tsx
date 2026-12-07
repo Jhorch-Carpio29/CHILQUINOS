@@ -28,6 +28,8 @@ export function OpportunitiesAdmin() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<"" | Opportunity["status"]>("");
 
   useEffect(() => {
     if (!file) return setPreview(null);
@@ -129,7 +131,13 @@ export function OpportunitiesAdmin() {
       </form>
 
       <div className="space-y-3">
-        {list.data?.items.map((o) => (
+        <div className="flex flex-wrap gap-2">
+          <input className="input mt-0 max-w-xs" aria-label="Buscar en el catálogo" placeholder="Buscar por título" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select className="input mt-0 w-auto" aria-label="Filtrar por estado" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+            <option value="">Todas</option><option value="vigente">Vigentes</option><option value="cerrada">Cerradas</option>
+          </select>
+        </div>
+        {list.data?.items.filter((o) => (!status || o.status === status) && o.title.toLowerCase().includes(search.toLowerCase())).map((o) => (
           <article key={o.id} className="card flex flex-wrap items-center gap-4">
             {o.imageUrl
               ? <img src={o.imageUrl} alt="" className="h-16 w-16 rounded-xl object-cover" />
@@ -141,6 +149,7 @@ export function OpportunitiesAdmin() {
             <div className="flex gap-2">
               {o.status === "vigente" && <button className="btn" disabled={announce.isPending} onClick={() => void askAnnounce(o)}>Avisar</button>}
               <button className="btn-ghost" onClick={() => { reset(); setEditing(o); setForm(toInput(o)); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
+              <button className="btn-ghost" onClick={() => { reset(); setForm({ ...toInput(o), title: `${o.title} (copia)`.slice(0, 200), opensAt: null, closesAt: null }); window.scrollTo({ top: 0, behavior: "smooth" }); toast("Copia lista: cambia las fechas y publica."); }}>Duplicar</button>
               <button className="btn-ghost text-red-700" onClick={() => void askDelete(o)}>Eliminar</button>
             </div>
           </article>

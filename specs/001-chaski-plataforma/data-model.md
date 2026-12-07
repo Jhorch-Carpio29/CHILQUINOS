@@ -42,3 +42,7 @@ Solo `aprobado` aparece en listados y puede ser contactado.
 ## Migración 0004 (afiches)
 
 - `opportunities.image_key` (clave en R2 `covers/{id}/…`).
+
+## Migración 0006
+- `users.password_hash` (PBKDF2) y `users.blocked_at`
+- `site_photos(id, image_key, caption, created_at)`

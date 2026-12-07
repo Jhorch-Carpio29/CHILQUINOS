@@ -1,9 +1,12 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { institutionInputSchema } from "@chaski/contracts";
+import { z } from "zod";
+import { DomainError } from "../../../domain/errors";
+import { imageLimit, sendFile } from "../files";
 import { currentUser, need, type Env } from "../context";
 
-/** Instituciones y resumen del panel. */
+/** Instituciones, portada, cuentas y resumen del panel. */
 export const panel = new Hono<Env>();
 
 panel.get("/institutions", async (c) => c.json(await c.get("s").institutions.list()));
@@ -19,3 +22,28 @@ panel.delete("/admin/institutions/:id", need("catalog:write"), async (c) => {
 });
 
 panel.get("/admin/stats", need("users:manage"), async (c) => c.json(await c.get("s").stats.overview(new Date())));
+
+/* ── Portada ── */
+panel.get("/site/photos", async (c) => c.json(await c.get("s").site.list()));
+panel.get("/files/site/:id/:file", async (c) => {
+  const { id, file } = c.req.param();
+  return sendFile(await c.get("s").site.read(id, file), "public, max-age=86400");
+});
+panel.post("/admin/site/photos", need("users:manage"), imageLimit, async (c) => {
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  return c.json(await c.get("s").site.add(currentUser(c).id, bytes, c.req.query("caption") ?? null), 201);
+});
+panel.delete("/admin/site/photos/:id", need("users:manage"), async (c) => {
+  await c.get("s").site.remove(currentUser(c).id, c.req.param("id") ?? "");
+  return c.body(null, 204);
+});
+
+/* ── Suspender cuentas ── */
+panel.put("/admin/users/:id/blocked", need("users:manage"), zValidator("json", z.object({ blocked: z.boolean() })), async (c) => {
+  const id = c.req.param("id") ?? "";
+  const { blocked } = c.req.valid("json");
+  if (id === currentUser(c).id) throw new DomainError("SELF_BLOCK", "No puedes suspender tu propia cuenta", 409);
+  await c.get("s").auth.setBlocked(id, blocked);
+  await c.get("s").audit.record({ actorId: currentUser(c).id, action: blocked ? "block" : "unblock", entity: "user", entityId: id });
+  return c.json({ ok: true });
+});

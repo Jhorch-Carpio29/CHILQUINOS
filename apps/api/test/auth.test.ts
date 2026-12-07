@@ -17,7 +17,7 @@ function setup(adminEmails: string[] = []) {
   let now = new Date("2026-12-05T12:00:00Z");
   let n = 0;
   let digits = "123456";
-  let hits = 0;
+  const hits = new Map<string, number>();
 
   const userRepo: UserRepository = {
     findByEmail: async (e) => [...users.values()].find((u) => u.email === e) ?? null,
@@ -32,7 +32,10 @@ function setup(adminEmails: string[] = []) {
     setRoles: async (id, roles) => void (users.get(id)!.roles = roles),
     list: async () => [...users.values()],
     avatarKeys: async () => new Map(),
+    setName: async (id, name) => void (users.get(id)!.name = name),
+    setBlocked: async (id, blocked) => void (users.get(id)!.blocked = blocked),
   };
+  const hashes = new Map<string, string>();
   const otpRepo: OtpRepository = {
     create: async (email, codeHash, expiresAt) => void otps.push({ id: `o${otps.length}`, email, codeHash, expiresAt, used: false, attempts: 0 }),
     findActive: async (email, nowIso) => {
@@ -47,6 +50,9 @@ function setup(adminEmails: string[] = []) {
     findUser: async (hash) => (sessions.has(hash) ? users.get(sessions.get(hash)!) ?? null : null),
     extend: async (hash, expiresAt) => void extended.push([hash, expiresAt]),
     delete: async (hash) => void sessions.delete(hash),
+    deleteAll: async (userId) => {
+      for (const [hash, id] of sessions) if (id === userId) sessions.delete(hash);
+    },
   };
   const hasher: Hasher = {
     sha256: sha,
@@ -61,8 +67,18 @@ function setup(adminEmails: string[] = []) {
     mailer: { sendOtp: async (to, code) => void sent.push({ to, code }), send: async () => {} },
     clock: { now: () => now },
     hasher,
-    limiter: { hit: async () => ++hits <= 3 },
+    limiter: {
+      hit: async (key) => {
+        hits.set(key, (hits.get(key) ?? 0) + 1);
+        return hits.get(key)! <= 3;
+      },
+    },
     adminEmails,
+    credentials: {
+      passwordHash: async (id) => hashes.get(id) ?? null,
+      setPassword: async (id, hash) => void hashes.set(id, hash),
+    },
+    passwords: { hash: async (p) => `p(${p})`, verify: async (p, stored) => stored === `p(${p})` },
   });
   return { svc, sent, extended, users, setNow: (d: Date) => (now = d), setDigits: (d: string) => (digits = d) };
 }
@@ -115,6 +131,34 @@ describe("AuthService", () => {
     const { svc } = setup();
     for (let i = 0; i < 3; i++) await svc.requestOtp("a@mail.com");
     await expect(svc.requestOtp("a@mail.com")).rejects.toMatchObject({ status: 429 });
+  });
+});
+
+describe("contraseña", () => {
+  const account = { email: "Rosa@Mail.com", code: "123456", password: "chilcas2027", name: "Rosa" };
+
+  it("crea la cuenta con el código y luego entra solo con correo y contraseña", async () => {
+    const { svc } = setup();
+    await svc.requestOtp(account.email);
+    const created = await svc.register(account);
+    expect(created.user).toMatchObject({ email: "rosa@mail.com", name: "Rosa", roles: ["joven"] });
+    expect((await svc.login("rosa@mail.com", "chilcas2027")).user.id).toBe(created.user.id);
+    await expect(svc.login("rosa@mail.com", "otra-clave")).rejects.toMatchObject({ status: 401 });
+    await expect(svc.login("nadie@mail.com", "chilcas2027")).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("no se puede poner contraseña sin el código del correo", async () => {
+    const { svc } = setup(["boss@mail.com"]);
+    await expect(svc.register({ ...account, email: "boss@mail.com" })).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("una cuenta suspendida no entra", async () => {
+    const { svc } = setup();
+    await svc.requestOtp(account.email);
+    const { user, token } = await svc.register(account);
+    await svc.setBlocked(user.id, true);
+    expect(await svc.authenticate(token)).toBeNull();
+    await expect(svc.login(account.email, account.password)).rejects.toMatchObject({ status: 403 });
   });
 });
 
