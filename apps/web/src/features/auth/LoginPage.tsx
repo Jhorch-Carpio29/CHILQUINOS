@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Andes } from "../../shared/ui/Andes";
+import { Carousel } from "../../shared/ui/Carousel";
 import { Icon, type IconName } from "../../shared/ui/Icon";
 import { Turnstile } from "../../shared/ui/Turnstile";
 import { useSession } from "./useSession";
@@ -28,6 +29,7 @@ export function LoginPage() {
   const kind: AccountKind = como ?? "joven";
   const { user, refresh } = useSession();
   const config = useQuery({ queryKey: ["auth-config"], queryFn: api.authConfig, staleTime: Infinity });
+  const photos = useQuery({ queryKey: ["site-photos"], queryFn: api.sitePhotos });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,7 +53,9 @@ export function LoginPage() {
     setAsking(false);
     setCode("");
     setError("");
-    setToken("");
+    // La verificación solo se vuelve a pedir al cambiar de modo (ahí se monta un widget nuevo).
+    // Borrar el token al cambiar el tipo de cuenta dejaba el botón bloqueado para siempre.
+    if (next !== mode) setToken("");
     void nav({ to: "/ingresar", search: next === "entrar" ? {} : { modo: next, ...(as === "mentor" ? { como: as } : {}) } });
   };
 
@@ -89,12 +93,15 @@ export function LoginPage() {
 
   const copy = COPY[mode];
   return (
-    <div className="card mx-auto grid max-w-5xl grid-cols-1 overflow-hidden p-0 md:grid-cols-[5fr_6fr]">
-      <aside className="relative hidden min-h-[34rem] md:block">
-        <Andes className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-x-0 top-0 p-8 text-white">
-          <p className="text-3xl font-extrabold leading-tight">Tu futuro empieza en tu tierra</p>
-          <ul className="mt-4 space-y-2 text-sm font-semibold">
+    <div data-role={mode === "crear" ? (kind === "mentor" ? "mentor" : "estudiante") : "publico"} className="card mx-auto grid max-w-5xl grid-cols-1 overflow-hidden p-0 md:grid-cols-[5fr_6fr]">
+      <aside className="relative hidden min-h-[34rem] overflow-hidden md:block">
+        {/* Las mismas fotos de la portada: al cambiarlas en el panel, cambian aquí. */}
+        {photos.data?.items.length ? <Carousel photos={photos.data.items} controls="bottom-4" caption="bottom-5 left-5" /> : <Andes className="absolute inset-0 h-full w-full" />}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-black/30" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 p-8 text-white">
+          <p className="font-script text-2xl text-amber-300">Chaski</p>
+          <p className="text-3xl font-bold leading-tight">Tu futuro empieza en tu tierra</p>
+          <ul className="mt-4 space-y-2 text-sm font-medium">
             {["Becas y admisión verificadas", "Avisos antes de cada cierre", "Mentores de Chilcas", "Todo gratis"].map((t) => (
               <li key={t} className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-amber-300" /> {t}</li>
             ))}

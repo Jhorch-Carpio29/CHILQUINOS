@@ -2,6 +2,8 @@
 
 Fuente de las cuotas: documentación oficial de Cloudflare consultada el 2026-12-05 vía MCP (`docs`).
 
+> Documento de investigación inicial. Cambios posteriores: el correo principal pasó a Gmail por Apps Script y el ingreso usa contraseña (ADR 0004) con Turnstile (ADR 0005).
+
 ## Cuotas del plan gratuito relevantes
 
 | Servicio | Límite gratuito | Implicancia en Chaski |

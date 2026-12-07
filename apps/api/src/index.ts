@@ -4,9 +4,10 @@ import { AuthService } from "./application/use-cases/auth";
 import { CatalogService } from "./application/use-cases/catalog";
 import { InstitutionService } from "./application/use-cases/institutions";
 import { SiteService } from "./application/use-cases/site";
+import { ContentService } from "./application/use-cases/content";
 import { Turnstile } from "./infrastructure/turnstile";
 import { pbkdf2Passwords } from "./infrastructure/password";
-import { D1InstitutionRepository, D1SitePhotoRepository, D1StatsReader } from "./infrastructure/d1-panel";
+import { D1InstitutionRepository, D1PostRepository, D1SitePhotoRepository, D1StatsReader } from "./infrastructure/d1-panel";
 import { CoverService } from "./application/use-cases/covers";
 import { ChatService } from "./application/use-cases/chat";
 import { FollowService, type NotifyMessage } from "./application/use-cases/follows";
@@ -90,6 +91,7 @@ function compose(env: Bindings): Services {
     institutions: new InstitutionService(new D1InstitutionRepository(env.DB), webHasher, audit),
     stats: new D1StatsReader(env.DB),
     site: new SiteService(new D1SitePhotoRepository(env.DB), files, webHasher, audit),
+    content: new ContentService(new D1PostRepository(env.DB), clock, webHasher, audit),
     bots: new Turnstile(
       env.TURNSTILE_SECRET,
       (env.TURNSTILE_HOSTNAMES ?? "").split(",").map((h) => h.trim()).filter(Boolean),

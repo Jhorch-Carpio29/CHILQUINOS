@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { institutionInputSchema, photoCaptionSchema, photoOrderSchema } from "@chaski/contracts";
+import { institutionInputSchema, photoCaptionSchema, photoOrderSchema, sitePostInputSchema } from "@chaski/contracts";
 import { z } from "zod";
 import { DomainError } from "../../../domain/errors";
 import { imageLimit, sendFile } from "../files";
@@ -41,6 +41,20 @@ panel.put("/admin/site/photos/:id", need("users:manage"), zValidator("json", pho
 );
 panel.delete("/admin/site/photos/:id", need("users:manage"), async (c) => {
   await c.get("s").site.remove(currentUser(c).id, c.req.param("id") ?? "");
+  return c.body(null, 204);
+});
+
+/* ── Comunicados y preguntas ── */
+panel.get("/site/posts", async (c) => c.json(await c.get("s").content.visibleTo(c.get("user")?.roles ?? [])));
+panel.get("/admin/site/posts", need("users:manage"), async (c) => c.json(await c.get("s").content.all()));
+panel.post("/admin/site/posts", need("users:manage"), zValidator("json", sitePostInputSchema), async (c) =>
+  c.json(await c.get("s").content.create(currentUser(c).id, c.req.valid("json")), 201),
+);
+panel.put("/admin/site/posts/:id", need("users:manage"), zValidator("json", sitePostInputSchema), async (c) =>
+  c.json(await c.get("s").content.update(currentUser(c).id, c.req.param("id") ?? "", c.req.valid("json"))),
+);
+panel.delete("/admin/site/posts/:id", need("users:manage"), async (c) => {
+  await c.get("s").content.remove(currentUser(c).id, c.req.param("id") ?? "");
   return c.body(null, 204);
 });
 

@@ -11,7 +11,7 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T006 API: autenticación OTP + sesiones + puerto de correo (Resend / consola en dev)
 - [x] T007 API: RBAC (`permissions`, `requirePermission`) con pruebas
 - [x] T008 Web: Vite + React + Tailwind + TanStack Router/Query + cliente API tipado
-- [x] T009 Docs: ADR 001–006 en `docs/adr`
+- [x] T009 Docs: ADR iniciales en `adr/`
 
 ## Fase 1 — Catálogo y panel admin (US1, US7)
 - [x] T010 [US1] Casos de uso de listado/filtro/detalle de convocatorias, becas, instituciones
@@ -89,3 +89,15 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T059 Interfaz separada para visitante, estudiante, mentor y administración
 - [x] T060 Formulario de mentor propio, sin datos escolares obligatorios
 - [x] T061 Carrusel en el inicio con subida múltiple, orden y textos
+
+## Fase 12 — Rediseño, contenido editable y documentación
+- [x] T062 Corregir el botón bloqueado al cambiar el tipo de cuenta
+- [x] T063 Sistema visual nuevo y color propio por área (ADR 0006)
+- [x] T064 Menú lateral para estudiante, mentor y administración
+- [x] T065 Inicio público rediseñado y fotos de portada en el ingreso
+- [x] T066 Comunicados y preguntas frecuentes editables (migración 0008)
+- [x] T067 Buscador general
+- [x] T068 Reunir toda la documentación en Spec Kit
+
+## Pendiente
+- [ ] Piloto en Chilcas · Notificaciones push · Linter · Recorridos de extremo a extremo en CI

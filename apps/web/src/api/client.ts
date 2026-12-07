@@ -9,6 +9,8 @@ import type {
   Stats,
   RegisterInput,
   SitePhoto,
+  SitePost,
+  SitePostInput,
   Mentor,
   MentorInput,
   Notification,
@@ -123,6 +125,12 @@ export const api = {
   captionSitePhoto: ({ id, caption }: { id: string; caption: string | null }) => send<{ items: SitePhoto[] }>("PUT", `/admin/site/photos/${id}`, { caption }),
   orderSitePhotos: (ids: string[]) => send<{ items: SitePhoto[] }>("PUT", "/admin/site/order", { ids }),
   removeSitePhoto: (id: string) => send<void>("DELETE", `/admin/site/photos/${id}`),
+
+  sitePosts: () => request<{ items: SitePost[] }>("/site/posts"),
+  adminPosts: () => request<{ items: SitePost[] }>("/admin/site/posts"),
+  savePost: ({ id, body }: { id: string | null; body: SitePostInput }) =>
+    id ? send<SitePost>("PUT", `/admin/site/posts/${id}`, body) : send<SitePost>("POST", "/admin/site/posts", body),
+  removePost: (id: string) => send<void>("DELETE", `/admin/site/posts/${id}`),
 
   users: () => request<{ items: AdminUser[] }>("/admin/users"),
   setRoles: (id: string, roles: string[]) => request<{ ok: true }>(`/admin/users/${id}/roles`, { method: "PUT", body: JSON.stringify({ roles }) }),

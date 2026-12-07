@@ -5,7 +5,7 @@ import type { SitePhoto } from "@chaski/contracts";
  * Carrusel de fotos: avanza solo, se detiene al pasar el puntero o con el botón de pausa,
  * y se maneja con flechas, puntos o deslizando el dedo. Ocupa todo su contenedor.
  */
-export function Carousel({ photos, controls = "bottom-24" }: { photos: SitePhoto[]; controls?: string }) {
+export function Carousel({ photos, controls = "bottom-24", caption = "right-4 top-4 sm:right-8" }: { photos: SitePhoto[]; controls?: string; caption?: string }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [hover, setHover] = useState(false);
@@ -52,7 +52,7 @@ export function Carousel({ photos, controls = "bottom-24" }: { photos: SitePhoto
           </div>
         </div>
       )}
-      {photos[current]?.caption && <p className="absolute right-4 top-4 z-20 rounded-full bg-black/45 px-3 py-1 text-xs text-white sm:right-8">{photos[current].caption}</p>}
+      {photos[current]?.caption && <p className={`absolute z-20 max-w-[55%] truncate rounded-full bg-black/45 px-3 py-1 text-xs text-white ${caption}`}>{photos[current].caption}</p>}
     </div>
   );
 }

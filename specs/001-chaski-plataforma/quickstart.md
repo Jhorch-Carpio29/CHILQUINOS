@@ -1,19 +1,28 @@
-# Quickstart (desarrollo local)
+# Desarrollo local
 
-Requisitos: Node 22+, npm.
+Requisitos: Node 22 o superior y npm.
 
 ```powershell
 npm install
 npm run db:migrate:local -w @chaski/api
 npm run dev:api     # http://localhost:8787
-npm run dev:web     # http://localhost:5173 (proxy /v1 → :8787)
+npm run dev:web     # http://localhost:5173 (reenvía /v1 al API)
 ```
 
-1. Crea `apps/api/.dev.vars` con `ADMIN_EMAILS=tucorreo@gmail.com` (no se versiona).
-2. Abre http://localhost:5173/ingresar, escribe ese correo y toma el código de la consola del API.
-3. Con rol admin aparece **Panel** en el menú: carga una convocatoria con su fuente.
-4. Prueba el robot de chat (esquina inferior derecha).
+Crea `apps/api/.dev.vars` (no se versiona):
 
-Validación: `npm test` y `npm run typecheck`.
+```
+ADMIN_EMAILS=tucorreo@ejemplo.com
+ENVIRONMENT=development
+TURNSTILE_SITEKEY=1x00000000000000000000AA
+```
 
-Nota: el binding de IA en `wrangler dev` consume el servicio remoto de Workers AI de la cuenta con la que hayas iniciado sesión en Wrangler.
+La clave de Turnstile es la de pruebas de Cloudflare. En local, sin `TURNSTILE_SECRET`, la comprobación se omite.
+
+1. Abre http://localhost:5173/ingresar?modo=recuperar con el correo de administrador.
+2. Copia el código que imprime la consola del API y define tu contraseña.
+3. Entra al **Panel** y carga una convocatoria.
+
+Validación: `npm test`, `npm run typecheck`, `npm run build`.
+
+> El chat usa Workers AI de la cuenta con la que iniciaste sesión en Wrangler, también en local.

@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Icon, type IconName } from "../../shared/ui/Icon";
 import { Skeleton } from "../../shared/ui/Skeleton";
+import { StatCard, type Tone } from "../../shared/ui/StatCard";
+import { WelcomeBanner, bannerButton, bannerGhost } from "../../shared/ui/WelcomeBanner";
 import { closingLabel } from "../../shared/dates";
 import { ROLE_INFO } from "../../shared/roles";
 import { useAccount } from "../account/useAccount";
@@ -17,18 +19,13 @@ const QUICK: { tab: AdminTab; label: string; icon: IconName }[] = [
   { tab: "catalogo", label: "Nueva convocatoria", icon: "calendar" },
   { tab: "instituciones", label: "Agregar institución", icon: "building" },
   { tab: "portada", label: "Fotos de portada", icon: "camera" },
+  { tab: "comunicados", label: "Nuevo comunicado", icon: "megaphone" },
 ];
 
-function Metric({ tab, icon, tone, value, label, hint }: { tab: AdminTab; icon: IconName; tone: string; value: number; label: string; hint: string }) {
+function Metric({ tab, icon, tone, value, label, hint }: { tab: AdminTab; icon: IconName; tone: Tone; value: number; label: string; hint: string }) {
   return (
-    <Link to="/admin" search={{ seccion: tab }} className="card-link relative overflow-hidden">
-      <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${tone}`} />
-      <span className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-stone-600">{label}</span>
-        <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${tone}`}><Icon name={icon} /></span>
-      </span>
-      <span className="mt-2 block text-4xl font-extrabold tracking-tight">{value}</span>
-      <span className="block text-xs text-stone-500">{hint}</span>
+    <Link to="/admin" search={{ seccion: tab }} className="transition hover:-translate-y-1">
+      <StatCard icon={icon} tone={tone} value={value} label={label} hint={hint} />
     </Link>
   );
 }
@@ -62,24 +59,22 @@ export function OverviewAdmin() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl border border-stone-200 bg-gradient-to-br from-clay-soft to-amber-100/60 p-6 dark:from-clay-soft dark:to-transparent">
-        <p className="text-2xl font-extrabold">{greeting}, {displayName}</p>
-        <p className="mt-1 text-sm text-stone-600">
-          {pending > 0 ? `Tienes ${s.mentors.pending} mentor(es) por revisar y ${s.openReports} reporte(s) abierto(s).` : "No hay nada pendiente de revisar."}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {QUICK.map((q) => (
-            <Link key={q.tab} to="/admin" search={{ seccion: q.tab }} className="btn-ghost"><Icon name={q.icon} className="h-4 w-4" /> {q.label}</Link>
-          ))}
-          {pending > 0 && <Link to="/admin" search={{ seccion: "mentores" }} className="btn">Revisar pendientes <Icon name="arrow" className="h-4 w-4" /></Link>}
-        </div>
-      </section>
+      <WelcomeBanner
+        eyebrow="Administración"
+        title={`${greeting}, ${displayName}`}
+        text={pending > 0 ? `Tienes ${s.mentors.pending} mentor(es) por revisar y ${s.openReports} reporte(s) abierto(s).` : "No hay nada pendiente de revisar."}
+      >
+        {pending > 0 && <Link to="/admin" search={{ seccion: "mentores" }} className={bannerButton}>Revisar pendientes <Icon name="arrow" className="h-4 w-4" /></Link>}
+        {QUICK.map((q) => (
+          <Link key={q.tab} to="/admin" search={{ seccion: q.tab }} className={bannerGhost}><Icon name={q.icon} className="h-4 w-4" /> {q.label}</Link>
+        ))}
+      </WelcomeBanner>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric tab="usuarios" icon="users" tone="from-sky-500 to-indigo-600" value={s.users.total} label="Personas" hint={`${s.users.students} estudiantes · +${s.users.newThisWeek} esta semana`} />
-        <Metric tab="catalogo" icon="calendar" tone="from-orange-500 to-clay" value={s.opportunities.open} label="Convocatorias vigentes" hint={`${s.opportunities.closingSoon} cierran en 10 días`} />
-        <Metric tab="mentores" icon="shield" tone="from-emerald-500 to-teal-700" value={s.mentors.approved} label="Mentores publicados" hint={`${s.mentors.pending} por revisar`} />
-        <Metric tab="catalogo" icon="bell" tone="from-violet-500 to-fuchsia-700" value={s.follows} label="Seguimientos" hint={`${s.emailsSent} avisos enviados por correo`} />
+        <Metric tab="usuarios" icon="users" tone="azul" value={s.users.total} label="Personas" hint={`${s.users.students} estudiantes · +${s.users.newThisWeek} esta semana`} />
+        <Metric tab="catalogo" icon="calendar" tone="naranja" value={s.opportunities.open} label="Vigentes" hint={`${s.opportunities.closingSoon} cierran en 10 días`} />
+        <Metric tab="mentores" icon="shield" tone="verde" value={s.mentors.approved} label="Mentores" hint={`${s.mentors.pending} por revisar`} />
+        <Metric tab="catalogo" icon="bell" tone="violeta" value={s.follows} label="Seguimientos" hint={`${s.emailsSent} avisos por correo`} />
       </div>
 
       <Panel title="Registros nuevos" subtitle={`${month} en los últimos 30 días`}>

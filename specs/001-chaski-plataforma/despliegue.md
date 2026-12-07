@@ -1,5 +1,7 @@
 # Publicación automática (CI/CD)
 
+> Estado: el flujo está listo; falta que el propietario agregue el secreto `CLOUDFLARE_API_TOKEN`.
+
 Cada `push` a `main` ejecuta `.github/workflows/ci.yml`:
 
 1. **verificar**: instala, revisa tipos, corre las pruebas y compila.

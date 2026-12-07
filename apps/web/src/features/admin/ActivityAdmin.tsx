@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { AuditEntry } from "@chaski/contracts";
 import { api } from "../../api/client";
 
-const ENTITY: Record<string, string> = { opportunity: "convocatoria", mentor: "mentor", report: "reporte", user: "usuario", institution: "institución", photo: "foto de portada" };
+const ENTITY: Record<string, string> = { opportunity: "convocatoria", mentor: "mentor", report: "reporte", user: "usuario", institution: "institución", photo: "foto de portada", post: "publicación" };
 const ACTION: Record<string, string> = {
   block: "Suspendió a", unblock: "Reactivó a", create: "Creó", update: "Editó", delete: "Eliminó", image: "Cambió la imagen de", announce: "Avisó sobre",
   apply: "Postuló como", close: "Cerró", "set-roles": "Cambió roles de",

@@ -236,6 +236,21 @@ export const chatResponseSchema = z.object({
 });
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
 
+/* ───────── Comunicados y preguntas frecuentes ───────── */
+export const POST_KINDS = ["aviso", "faq"] as const;
+export const POST_AUDIENCES = ["todos", "estudiantes", "mentores"] as const;
+export const sitePostInputSchema = z.object({
+  kind: z.enum(POST_KINDS),
+  title: z.string().trim().min(3).max(140),
+  body: z.string().trim().min(3).max(600),
+  audience: z.enum(POST_AUDIENCES),
+  active: z.boolean(),
+});
+export type SitePostInput = z.infer<typeof sitePostInputSchema>;
+export type SitePost = SitePostInput & { id: string; createdAt: string };
+export type PostKind = SitePostInput["kind"];
+export type PostAudience = SitePostInput["audience"];
+
 /* ───────── Actividad (auditoría) ───────── */
 export interface AuditEntry {
   id: string;

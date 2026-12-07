@@ -10,7 +10,10 @@ import { useUploadPhotos } from "./admin/useUploadPhotos";
 import { Icon, type IconName } from "../shared/ui/Icon";
 import { Reveal } from "../shared/ui/Reveal";
 import { closingLabel, formatDate } from "../shared/dates";
+import { SectionTitle } from "../shared/ui/SectionTitle";
+import { StatCard, type Tone } from "../shared/ui/StatCard";
 import { OpportunityCard } from "./catalog/CatalogPages";
+import { Announcements } from "./site/Announcements";
 import { useSession } from "./auth/useSession";
 
 const DREAMS = ["enfermería", "ingeniería", "educación", "agronomía", "un oficio", "lo que sueñas"];
@@ -35,7 +38,7 @@ function Dream() {
 function CoverTools() {
   const upload = useUploadPhotos();
   return (
-    <div className="absolute bottom-24 left-4 z-20 flex flex-wrap gap-2 sm:left-8">
+    <div className="absolute left-4 top-4 z-20 flex flex-wrap gap-2 sm:left-8">
       <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-ink shadow-xl hover:bg-amber-50">
         <Icon name="camera" className="h-4 w-4" /> {upload.isPending ? "Subiendo…" : "Subir fotos reales"}
         <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={upload.isPending} onChange={(e) => { const files = [...(e.target.files ?? [])]; if (files.length) upload.mutate(files); e.target.value = ""; }} />
@@ -57,11 +60,10 @@ const STEPS = [
   { title: "Sigue lo que te interesa", text: "Te avisamos al correo antes de que cierre." },
 ];
 
-const FAQ = [
-  ["¿Tengo que pagar?", "No. Chaski es gratis. Algunos cursos o exámenes sí tienen costo, y lo indicamos en cada convocatoria."],
-  ["¿Cómo sé que la información es verdadera?", "Cada convocatoria muestra su fuente oficial y la fecha en que fue verificada."],
-  ["Soy menor de edad, ¿puedo usarlo?", "Sí. Para escribirle a un mentor necesitas que tu padre, madre o tutor lo autorice desde su correo."],
-  ["¿Y si olvido mi contraseña?", "En la pantalla de ingreso pide una nueva: te llega un código a tu correo."],
+const ROLES: { role: "estudiante" | "mentor" | "publico"; icon: IconName; title: string; text: string; points: string[] }[] = [
+  { role: "estudiante", icon: "book", title: "Soy estudiante", text: "Estoy en el colegio o ya lo terminé", points: ["Mi ruta según lo que me gusta", "Avisos antes de cada cierre", "Contacto con mentores"] },
+  { role: "mentor", icon: "users", title: "Quiero orientar", text: "Ya estudio una carrera o la terminé", points: ["Mi perfil con mi historia", "Los chicos me escriben por WhatsApp", "Pauso cuando no pueda"] },
+  { role: "publico", icon: "globe", title: "Solo quiero mirar", text: "Familias, profesores y curiosos", points: ["Becas y admisión verificadas", "Institutos y universidades", "Sin crear cuenta"] },
 ];
 
 export function HomePage() {
@@ -70,72 +72,102 @@ export function HomePage() {
   const mentors = useQuery({ queryKey: ["mentors"], queryFn: api.mentors });
   const institutions = useQuery({ queryKey: ["institutions"], queryFn: api.institutions });
   const photos = useQuery({ queryKey: ["site-photos"], queryFn: api.sitePhotos });
+  const posts = useQuery({ queryKey: ["site-posts"], queryFn: api.sitePosts });
+  const faq = posts.data?.items.filter((p) => p.kind === "faq") ?? [];
   const open = list.data?.items ?? [];
-  const next = open.find((o) => o.closesAt);
+  const closing = open.filter((o) => o.closesAt).slice(0, 3);
 
-  const numbers = [
-    { value: list.data?.total, label: "convocatorias abiertas", to: "/convocatorias" as const },
-    { value: institutions.data?.total, label: "instituciones", to: "/instituciones" as const },
-    { value: mentors.data?.total, label: "mentores", to: "/mentores" as const },
-  ].filter((n) => !!n.value);
+  const numbers: { value: number | undefined; label: string; icon: IconName; tone: Tone; to: "/convocatorias" | "/instituciones" | "/mentores" }[] = [
+    { value: list.data?.total, label: "Convocatorias abiertas", icon: "calendar", tone: "naranja", to: "/convocatorias" },
+    { value: institutions.data?.total, label: "Instituciones", icon: "building", tone: "azul", to: "/instituciones" },
+    { value: mentors.data?.total, label: "Mentores", icon: "users", tone: "verde", to: "/mentores" },
+  ];
 
   return (
-    <div className="space-y-20">
+    <div className="space-y-24">
       {/* Portada a todo el ancho de la pantalla. */}
-      <section className="relative left-1/2 -mt-8 flex min-h-[34rem] w-screen -translate-x-1/2 items-center overflow-hidden text-white sm:min-h-[40rem]">
-        {photos.data?.items.length ? <Carousel photos={photos.data.items} /> : <Andes className="absolute inset-0 h-full w-full" />}
+      <section className="relative left-1/2 -mt-8 w-screen -translate-x-1/2 overflow-hidden bg-night text-white">
+        {photos.data?.items.length ? <Carousel photos={photos.data.items} controls="bottom-6" caption="right-4 top-4 sm:right-8" /> : <Andes className="absolute inset-0 h-full w-full opacity-50" />}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-night/85 via-night/60 to-night/90" />
         {hasRole("admin") && <CoverTools />}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
-        <div className="pointer-events-none relative z-10 mx-auto grid w-full max-w-6xl [&_a]:pointer-events-auto items-center gap-10 px-4 pb-24 pt-12 lg:grid-cols-[3fr_2fr]">
-          <div>
-            <p className="rise inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-semibold backdrop-blur">
-              <span className="h-2 w-2 rounded-full bg-amber-300" /> Chilcas · La Mar · Ayacucho
-            </p>
-            <h1 className="rise mt-5 text-4xl font-extrabold leading-[1.08] drop-shadow-lg sm:text-7xl" style={{ animationDelay: "0.1s" }}>
-              Tu camino para estudiar <br /><Dream />
-            </h1>
-            <p className="rise mt-5 max-w-lg text-lg text-white/90 sm:text-xl" style={{ animationDelay: "0.2s" }}>Becas, admisión y paisanos que te orientan. Información verificada y gratis.</p>
-            <div className="rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "0.3s" }}>
-              {onlyStaff ? (
-                <Link to="/admin" className="rounded-2xl bg-amber-400 px-7 py-4 font-extrabold text-amber-950 transition hover:scale-105">Ir al panel</Link>
-              ) : user ? (
-                <Link to="/inicio" className="pulse-ring rounded-2xl bg-amber-400 px-7 py-4 font-extrabold text-amber-950 transition hover:scale-105">Ir a mi espacio</Link>
-              ) : (
-                <>
-                  <Link to="/ingresar" search={{ modo: "crear" }} className="pulse-ring rounded-2xl bg-amber-400 px-7 py-4 font-extrabold text-amber-950 transition hover:scale-105">Crear mi cuenta gratis</Link>
-                  <Link to="/ingresar" className="rounded-2xl border-2 border-white/60 px-7 py-4 font-bold backdrop-blur transition hover:bg-white/15">Ya tengo cuenta</Link>
-                </>
-              )}
-            </div>
+        <div className="pointer-events-none relative z-10 mx-auto max-w-5xl px-4 pb-24 pt-20 text-center sm:pt-24 [&_a]:pointer-events-auto">
+          <p className="rise font-script text-3xl text-amber-300">Chilcas · La Mar · Ayacucho</p>
+          <h1 className="rise mt-2 text-4xl font-bold uppercase leading-[1.1] tracking-tight drop-shadow-lg sm:text-6xl" style={{ animationDelay: "0.1s" }}>
+            Tu camino para estudiar <br /><Dream />
+          </h1>
+          <p className="rise mx-auto mt-5 max-w-xl text-lg text-white/85" style={{ animationDelay: "0.2s" }}>Becas, admisión y paisanos que te orientan. Información verificada y gratis.</p>
+          <div className="rise mt-8 flex flex-wrap justify-center gap-3" style={{ animationDelay: "0.3s" }}>
+            {onlyStaff ? (
+              <Link to="/admin" className="rounded-xl bg-amber-400 px-7 py-3.5 font-semibold text-amber-950 transition hover:-translate-y-1">Ir al panel</Link>
+            ) : user ? (
+              <Link to="/inicio" className="pulse-ring rounded-xl bg-amber-400 px-7 py-3.5 font-semibold text-amber-950 transition hover:-translate-y-1">Ir a mi espacio</Link>
+            ) : (
+              <>
+                <Link to="/ingresar" search={{ modo: "crear" }} className="pulse-ring rounded-xl bg-amber-400 px-7 py-3.5 font-semibold text-amber-950 transition hover:-translate-y-1">Crear mi cuenta gratis</Link>
+                <Link to="/ingresar" className="rounded-xl border border-white/50 px-7 py-3.5 font-semibold backdrop-blur transition hover:bg-white/15">Ya tengo cuenta</Link>
+              </>
+            )}
           </div>
-          {next?.closesAt && (
-            <div className="bob hidden sm:block">
-              <Link to="/convocatorias/$id" params={{ id: next.id }} className="block rounded-3xl border border-white/25 bg-white/15 p-6 shadow-2xl backdrop-blur-xl transition hover:scale-[1.03] hover:bg-white/20">
-                <span className="rounded-full bg-red-600 px-3 py-1 text-xs font-bold">{closingLabel(next.closesAt).text}</span>
-                <p className="mt-3 text-xl font-extrabold">{next.title}</p>
-                <p className="mt-1 text-sm text-white/80">Hasta el {formatDate(next.closesAt)}</p>
-                <p className="mt-4 flex items-center gap-2 text-sm font-bold text-amber-300">Ver detalles <Icon name="arrow" className="h-4 w-4" /></p>
-              </Link>
-            </div>
+          {closing.length > 0 && (
+            <ul className="mt-14 grid gap-4 text-left sm:grid-cols-3">
+              {closing.map((o, i) => (
+                <li key={o.id} className={`bob ${i > 0 ? "hidden sm:block" : ""}`} style={{ animationDelay: `${i * -1.4}s` }}>
+                  <Link to="/convocatorias/$id" params={{ id: o.id }} className="block h-full rounded-2xl bg-[#fff] p-5 text-[#1f2544] shadow-2xl transition hover:-translate-y-1">
+                    <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700">{closingLabel(o.closesAt!).text}</span>
+                    <span className="mt-3 line-clamp-2 block font-semibold">{o.title}</span>
+                    <span className="mt-1 block text-xs text-slate-500">Hasta el {formatDate(o.closesAt!)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       </section>
 
-      {numbers.length > 0 && (
-        <section className="relative z-10 !-mt-14 flex justify-center">
-          <div className="card flex flex-wrap justify-center gap-x-12 gap-y-4 rounded-3xl px-10 py-6 shadow-2xl">
-            {numbers.map((n) => (
-              <Link key={n.label} to={n.to} className="text-center">
-                <span className="block text-4xl font-extrabold text-clay">{n.value}</span>
-                <span className="text-sm font-semibold text-stone-600">{n.label}</span>
-              </Link>
+      <div className="!-mt-14 space-y-6">
+        <div className="relative z-10 grid gap-4 sm:grid-cols-3">
+          {numbers.map((n) => (
+            <Link key={n.label} to={n.to} className="transition hover:-translate-y-1">
+              <StatCard icon={n.icon} tone={n.tone} value={n.value ?? "–"} label={n.label} />
+            </Link>
+          ))}
+        </div>
+        <Announcements />
+      </div>
+
+      {!user && (
+        <section>
+          <SectionTitle eyebrow="Para cada quien" title="¿Cómo vas a" accent="usar Chaski?" />
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {ROLES.map((r, i) => (
+              <Reveal key={r.role} delay={i * 120}>
+                <article data-role={r.role} className="card flex h-full flex-col overflow-hidden p-0">
+                  <div className="accent-bg p-5 text-white">
+                    <Icon name={r.icon} className="h-9 w-9" />
+                    <h3 className="mt-3 text-xl font-bold">{r.title}</h3>
+                    <p className="text-sm text-white/85">{r.text}</p>
+                  </div>
+                  <ul className="flex-1 space-y-2 p-5 text-sm">
+                    {r.points.map((p) => (
+                      <li key={p} className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-clay" /> {p}</li>
+                    ))}
+                  </ul>
+                  <div className="p-5 pt-0">
+                    {r.role === "publico" ? (
+                      <Link to="/convocatorias" className="btn w-full">Ver convocatorias</Link>
+                    ) : (
+                      <Link to="/ingresar" search={{ modo: "crear", ...(r.role === "mentor" ? { como: "mentor" as const } : {}) }} className="btn w-full">Crear mi cuenta</Link>
+                    )}
+                  </div>
+                </article>
+              </Reveal>
             ))}
           </div>
         </section>
       )}
 
       <section>
-        <h2 className="text-center text-3xl font-extrabold sm:text-4xl">¿Qué estás buscando?</h2>
+        <SectionTitle eyebrow="Explora" title="¿Qué estás" accent="buscando?" />
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {DOORS.map((d, i) => (
             <Reveal key={d.kind} delay={i * 90}>
@@ -160,17 +192,15 @@ export function HomePage() {
 
       {open.length > 0 && (
         <Reveal>
-          <div className="mb-5 flex items-end justify-between gap-3">
-            <h2 className="text-3xl font-extrabold">Abiertas ahora</h2>
-            <Link to="/convocatorias" className="text-sm font-bold text-clay hover:underline">Ver todas →</Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{open.slice(0, 3).map((o) => <OpportunityCard key={o.id} o={o} />)}</div>
+          <SectionTitle eyebrow="No se te pase la fecha" title="Convocatorias" accent="abiertas ahora" />
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{open.slice(0, 6).map((o) => <OpportunityCard key={o.id} o={o} />)}</div>
+          <p className="mt-6 text-center"><Link to="/convocatorias" className="btn-ghost">Ver todas las convocatorias <Icon name="arrow" className="h-4 w-4" /></Link></p>
         </Reveal>
       )}
 
       {(photos.data?.items.length ?? 0) > 1 && (
         <Reveal>
-          <h2 className="text-center text-3xl font-extrabold">Nuestra tierra</h2>
+          <SectionTitle eyebrow="Chilcas" title="Nuestra" accent="tierra" />
           <div className="mt-6 grid auto-rows-48 grid-cols-2 gap-3 md:grid-cols-4">
             {photos.data!.items.map((p, i) => (
               <figure key={p.id} className={`group relative overflow-hidden rounded-3xl ${i === 0 ? "col-span-2 row-span-2" : ""}`}>
@@ -183,7 +213,7 @@ export function HomePage() {
       )}
 
       <section>
-        <h2 className="text-center text-3xl font-extrabold">Así de fácil</h2>
+        <SectionTitle eyebrow="Tres pasos" title="Así de" accent="fácil" />
         <ol className="mt-10 grid gap-8 sm:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.title}>
@@ -220,21 +250,23 @@ export function HomePage() {
         </section>
       </Reveal>
 
-      <Reveal>
-        <section className="mx-auto max-w-3xl">
-          <h2 className="text-center text-3xl font-extrabold">Preguntas que todos hacen</h2>
-          <div className="mt-6 space-y-3">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="card group p-0">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-bold">
-                  {q}<span aria-hidden="true" className="text-2xl text-clay transition group-open:rotate-45">+</span>
-                </summary>
-                <p className="px-4 pb-4 text-stone-600">{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </Reveal>
+      {faq.length > 0 && (
+        <Reveal>
+          <section className="mx-auto max-w-3xl">
+            <SectionTitle eyebrow="Dudas comunes" title="Preguntas que" accent="todos hacen" />
+            <div className="mt-8 space-y-3">
+              {faq.map((p) => (
+                <details key={p.id} className="card group p-0">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold">
+                    {p.title}<span aria-hidden="true" className="text-2xl text-clay transition group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="whitespace-pre-line px-4 pb-4 text-stone-600">{p.body}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        </Reveal>
+      )}
 
       {!user && (
         <Reveal>

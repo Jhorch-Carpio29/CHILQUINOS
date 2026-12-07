@@ -1,4 +1,5 @@
-import type { Institution, Stats } from "@chaski/contracts";
+import type { Institution, SitePost, Stats } from "@chaski/contracts";
+import type { PostRepository } from "../application/use-cases/content";
 import type { StatsReader } from "../application/ports";
 import type { InstitutionRepository } from "../application/use-cases/institutions";
 import type { SitePhotoRecord, SitePhotoRepository } from "../application/use-cases/site";
@@ -110,5 +111,35 @@ export class D1StatsReader implements StatsReader {
       }),
       mostFollowed: mostFollowed.results,
     };
+  }
+}
+
+type PostRow = Omit<SitePost, "active" | "createdAt"> & { active: number; created_at: string };
+const toPost = ({ active, created_at, ...row }: PostRow): SitePost => ({ ...row, active: !!active, createdAt: created_at });
+
+export class D1PostRepository implements PostRepository {
+  constructor(private readonly db: D1Database) {}
+
+  /** Comunicados del más nuevo al más antiguo; preguntas en el orden en que se crearon. */
+  async list() {
+    const { results } = await this.db.prepare("SELECT * FROM site_posts ORDER BY kind, CASE WHEN kind = 'aviso' THEN created_at END DESC, created_at LIMIT 100").all<PostRow>();
+    return results.map(toPost);
+  }
+  async get(id: string) {
+    const row = await this.db.prepare("SELECT * FROM site_posts WHERE id = ?").bind(id).first<PostRow>();
+    return row ? toPost(row) : null;
+  }
+  async save(p: SitePost) {
+    await this.db
+      .prepare(
+        `INSERT INTO site_posts (id, kind, title, body, audience, active, created_at) VALUES (?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, title=excluded.title, body=excluded.body,
+           audience=excluded.audience, active=excluded.active`,
+      )
+      .bind(p.id, p.kind, p.title, p.body, p.audience, p.active ? 1 : 0, p.createdAt)
+      .run();
+  }
+  async remove(id: string) {
+    await this.db.prepare("DELETE FROM site_posts WHERE id = ?").bind(id).run();
   }
 }
