@@ -31,7 +31,7 @@ La interfaz distingue cuatro áreas con color, nombre y menú propios: sitio pú
 TypeScript estricto, módulos pequeños por dominio, nombres claros y sin abstracciones sin uso. Lenguaje de la interfaz: español sencillo.
 
 ### IX. Documentación viva dentro de Spec Kit
-Toda la documentación vive en `.specify/` (constitución) y `specs/001-chaski-plataforma/` (especificación, arquitectura, plan, datos, contrato, tareas, decisiones). Cada cambio de comportamiento actualiza sus documentos en el mismo commit.
+Toda la documentación vive dentro de `.specify/`: la constitución en `memory/` y cada especificación en `specs/NNN-nombre/` (especificación, plan, datos, contrato, tareas, arquitectura y operación), siguiendo las plantillas de `templates/`. Cada cambio de comportamiento actualiza sus documentos en el mismo commit.
 
 ## Stack
 - **API**: Cloudflare Workers, Hono, Zod, D1 (SQL sin ORM), R2, KV, Queues, Cron Triggers, Workers AI con AI Gateway, Turnstile. Pruebas con Vitest.
@@ -39,7 +39,7 @@ Toda la documentación vive en `.specify/` (constitución) y `specs/001-chaski-p
 - **Correo**: Gmail (Apps Script) o Resend. **Paquetes**: npm workspaces. **CI/CD**: GitHub Actions.
 
 ## Flujo de trabajo
-Spec Kit: constitución → especificación → plan → tareas → implementación. Commits convencionales. Cada cambio de API actualiza `packages/contracts` y el contrato. Cada decisión de arquitectura añade un ADR en `specs/001-chaski-plataforma/adr/`. Antes de tocar Cloudflare se verifica la cuenta destino.
+Spec Kit: constitución → especificación → plan → tareas → implementación. Commits convencionales. Cada cambio de API actualiza `packages/contracts` y el contrato. Cada decisión de arquitectura añade un ADR en `.specify/specs/001-chaski-plataforma/arquitectura/adr/`. Antes de tocar Cloudflare se verifica la cuenta destino.
 
 ## Gobierno
 Esta constitución prevalece sobre otras prácticas. Cambiarla requiere registrar la razón y subir la versión.
@@ -49,5 +49,6 @@ Esta constitución prevalece sobre otras prácticas. Cambiarla requiere registra
 |---|---|---|
 | 1.0.0 | 2026-12-05 | Versión inicial |
 | 2.0.0 | 2026-12-07 | Ingreso con contraseña (antes, solo códigos) y Turnstile; Gmail como correo principal; nuevos principios VII (áreas por rol) y IX (documentación en Spec Kit) |
+| 2.1.0 | 2026-12-07 | La documentación se reúne dentro de `.specify/` a pedido del propietario |
 
-**Versión**: 2.0.0 | **Ratificada**: 2026-12-05 | **Última enmienda**: 2026-12-07
+**Versión**: 2.1.0 | **Ratificada**: 2026-12-05 | **Última enmienda**: 2026-12-07

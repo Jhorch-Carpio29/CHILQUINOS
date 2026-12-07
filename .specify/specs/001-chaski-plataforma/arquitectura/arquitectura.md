@@ -139,7 +139,7 @@ El navegador la reduce → el API comprueba permiso, tamaño y tipo real → la 
 | `users:manage`, `audit:read` | | | | | ✔ |
 
 ## 7. Entrega
-GitHub (`main`) → GitHub Actions: tipos, pruebas y compilación → migraciones D1 → publica API y web (requiere el secreto `CLOUDFLARE_API_TOKEN`; ver [despliegue.md](despliegue.md)).
+GitHub (`main`) → GitHub Actions: tipos, pruebas y compilación → migraciones D1 → publica API y web (requiere el secreto `CLOUDFLARE_API_TOKEN`; ver [despliegue.md](../operacion/despliegue.md)).
 
 ## 8. Decisiones registradas
 | ADR | Tema |

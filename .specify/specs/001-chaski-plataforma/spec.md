@@ -1,0 +1,305 @@
+# Feature Specification: Chaski, orientación para jóvenes de Chilcas
+
+**Feature Branch**: `001-chaski-plataforma`
+
+**Created**: 2026-12-05 · **Updated**: 2026-12-07
+
+**Status**: En producción (piloto pendiente)
+
+**Input**: "Plataforma web gratuita para que los jóvenes de Chilcas (La Mar, Ayacucho) sigan estudiando: registro con correo, avisos por correo, mentores con contacto por WhatsApp, asistente con IA, control total del propietario y todo en servicios gratuitos de Cloudflare."
+
+> **Chaski** (quechua, "mensajero"): quien lleva información y conecta personas.
+
+**Problema**: los jóvenes del distrito se enteran tarde de becas y exámenes de admisión, tienen pocas referencias de paisanos que ya estudian y no saben qué opción les conviene.
+
+## Roles y áreas
+
+| Rol | Quién es | Área en la interfaz | Puede |
+|---|---|---|---|
+| Visitante | Sin cuenta | Pública (naranja) | Ver convocatorias, instituciones, mentores (sin contacto), comunicados y preguntas; usar el chat y el buscador |
+| Estudiante (`joven`) | Cursa o terminó el colegio | Estudiante (azul) | Perfil, ruta, seguir convocatorias, avisos, contactar y reportar mentores, postular como mentor |
+| Mentor (`mentor`) | Estudia o terminó una carrera | Mentor (verde) | Crear, editar y pausar su perfil público |
+| Tutor responsable | Adulto de un menor | Enlace en su correo | Autorizar el contacto con mentores (no necesita cuenta) |
+| Curador (`curador`) | Delegado | Administración (violeta) | Convocatorias e instituciones |
+| Moderador (`moderador`) | Delegado | Administración | Aprobar mentores y atender reportes |
+| Administrador (`admin`) | Propietario | Administración | Todo. Su cuenta no recibe funciones de estudiante |
+
+Al crear la cuenta se elige **"Quiero estudiar"** o **"Quiero orientar"**. Después, solo el administrador cambia roles.
+
+## User Scenarios & Testing *(escenarios de usuario)*
+
+Ordenados por prioridad. Las once historias están implementadas.
+
+### User Story 1 - Explorar convocatorias (Priority: P1)
+
+Como visitante, exploro convocatorias con filtros y veo su fuente oficial y la fecha en que se verificó.
+
+**Why this priority**: Es el valor mínimo: informa aunque nadie tenga cuenta.
+
+**Independent Test**: Abrir `/convocatorias` sin sesión, filtrar por tipo y abrir una.
+
+**Acceptance Scenarios**:
+
+1. **Given** que hay convocatorias publicadas, **When** un visitante filtra por tipo, texto, ciudad o costo, **Then** ve solo las que coinciden
+2. **Given** una convocatoria cuyo cierre ya pasó, **When** se lista, **Then** aparece marcada como cerrada
+
+---
+
+### User Story 2 - Crear la cuenta y completar el perfil (Priority: P1)
+
+Como joven, creo mi cuenta con correo y contraseña, eligiendo "Quiero estudiar" o "Quiero orientar", y completo mi perfil.
+
+**Why this priority**: Sin cuenta no hay ruta, avisos ni contacto con mentores.
+
+**Independent Test**: Registrar un correo nuevo, confirmar el código y guardar el perfil.
+
+**Acceptance Scenarios**:
+
+1. **Given** un correo válido y la verificación antirrobots superada, **When** la persona pide su código, **Then** recibe 6 dígitos que vencen en 10 minutos y sirven una vez
+2. **Given** una cuenta con sesiones abiertas, **When** se cambia la contraseña, **Then** las demás sesiones se cierran
+3. **Given** un joven menor de 18 años, **When** guarda su perfil, **Then** se pide el correo de un tutor y el contacto con mentores queda bloqueado hasta que autorice
+
+---
+
+### User Story 3 - Recibir una ruta de opciones (Priority: P1)
+
+Como joven, recibo opciones ordenadas según mis intereses y presupuesto.
+
+**Why this priority**: Responde la pregunta central: qué me conviene.
+
+**Independent Test**: Completar el perfil y abrir `/ruta`.
+
+**Acceptance Scenarios**:
+
+1. **Given** un perfil completo, **When** abre su ruta, **Then** ve opciones elegidas con reglas deterministas y el motivo de cada una
+2. **Given** un perfil sin completar, **When** abre su ruta, **Then** se le pide completarlo primero
+
+---
+
+### User Story 7 - Administrar el sistema (Priority: P1)
+
+Como administrador, gestiono catálogo, instituciones, mentores, reportes, usuarios y roles desde un panel.
+
+**Why this priority**: El catálogo verificado es la base de todo y el propietario tiene el control total.
+
+**Independent Test**: Entrar con la cuenta propietaria y publicar una convocatoria.
+
+**Acceptance Scenarios**:
+
+1. **Given** una cuenta sin permiso, **When** llama una ruta de gestión, **Then** el servidor la rechaza
+2. **Given** un administrador, **When** cambia un rol o suspende una cuenta, **Then** el cambio queda en el registro de actividad
+
+---
+
+### User Story 8 - Foto propia e interfaz según el rol (Priority: P1)
+
+Como persona, tengo mi foto y mis datos, y veo una interfaz distinta según mi rol.
+
+**Why this priority**: Nadie debe confundirse de área.
+
+**Independent Test**: Entrar como estudiante, mentor y administrador y comparar color y menú.
+
+**Acceptance Scenarios**:
+
+1. **Given** un archivo JPG, PNG o WebP de hasta 2 MB, **When** se sube como foto, **Then** se acepta tras comprobar su contenido real
+2. **Given** la foto de un estudiante, **When** otra persona intenta verla, **Then** no puede; la de un mentor aprobado sí es pública
+
+---
+
+### User Story 4 - Seguir fechas y recibir avisos (Priority: P2)
+
+Como joven, sigo convocatorias y recibo avisos a 30, 7 y 1 día del cierre, en la web y por correo. (Sin notificaciones push.)
+
+**Why this priority**: Evita el problema principal: enterarse tarde.
+
+**Independent Test**: Seguir una convocatoria y ejecutar el proceso diario en local.
+
+**Acceptance Scenarios**:
+
+1. **Given** una convocatoria seguida que llega a un hito, **When** el proceso diario corre dos veces, **Then** se crea un solo aviso por persona, convocatoria e hito
+2. **Given** una persona que desactivó los correos, **When** se genera un aviso, **Then** lo ve en la web y no recibe correo
+
+---
+
+### User Story 5 - Conocer mentores (Priority: P2)
+
+Como joven, conozco mentores de mi tierra y les escribo por WhatsApp. Como mentor, publico y pauso mi perfil.
+
+**Why this priority**: Da referencias reales de quienes ya estudian.
+
+**Independent Test**: Postular como mentor, aprobarlo desde el panel y abrir su contacto como estudiante.
+
+**Acceptance Scenarios**:
+
+1. **Given** un perfil de mentor nuevo o editado (o con foto nueva), **When** se guarda, **Then** queda en revisión hasta que lo apruebe un moderador
+2. **Given** una persona menor de 18 años, **When** intenta ser mentor, **Then** se rechaza
+3. **Given** un visitante o un menor sin autorización, **When** mira un mentor, **Then** no ve el número de WhatsApp
+
+---
+
+### User Story 6 - Preguntar al asistente (Priority: P2)
+
+Como persona, pregunto a un asistente con IA que responde con datos del catálogo.
+
+**Why this priority**: Ayuda a quien no sabe por dónde empezar.
+
+**Independent Test**: Preguntar en el robot flotante por una beca publicada y por algo que no existe.
+
+**Acceptance Scenarios**:
+
+1. **Given** datos en el catálogo, **When** se pregunta por ellos, **Then** la respuesta cita fuente y fecha
+2. **Given** una pregunta sin datos, **When** se envía, **Then** no inventa y lo dice
+3. **Given** el límite de 30 preguntas por hora (8 sin sesión) superado, **When** se pregunta otra vez, **Then** se rechaza con un mensaje claro
+
+---
+
+### User Story 9 - Fotos de portada (Priority: P2)
+
+Como administrador, subo fotos reales que se ven en el carrusel del inicio y en el ingreso.
+
+**Why this priority**: Hace que la plataforma se sienta de Chilcas.
+
+**Independent Test**: Subir dos fotos en Panel → Portada y abrir el inicio y el ingreso.
+
+**Acceptance Scenarios**:
+
+1. **Given** menos de 8 fotos, **When** el administrador sube, ordena o pone texto, **Then** el inicio y el ingreso muestran el cambio
+2. **Given** 8 fotos ya cargadas, **When** intenta subir otra, **Then** se rechaza
+
+---
+
+### User Story 10 - Comunicados y preguntas frecuentes (Priority: P2)
+
+Como administrador, publico comunicados y preguntas frecuentes sin tocar el código.
+
+**Why this priority**: Permite informar el mismo día.
+
+**Independent Test**: Crear un comunicado para estudiantes y comprobarlo con un estudiante y un visitante.
+
+**Acceptance Scenarios**:
+
+1. **Given** un comunicado dirigido solo a estudiantes o solo a mentores, **When** otra audiencia abre la página, **Then** no lo ve
+2. **Given** un comunicado oculto, **When** alguien abre la página, **Then** no aparece, pero sigue guardado en el panel
+
+---
+
+### User Story 11 - Buscador general (Priority: P3)
+
+Como persona, busco desde cualquier pantalla convocatorias, instituciones y mentores.
+
+**Why this priority**: Comodidad: lo mismo se puede encontrar navegando.
+
+**Independent Test**: Abrir la lupa y escribir sin tildes.
+
+**Acceptance Scenarios**:
+
+1. **Given** un texto sin tildes, **When** se busca, **Then** encuentra los nombres que las llevan
+
+### Edge Cases
+
+- Si Turnstile no puede comprobarse, el ingreso se rechaza.
+- Un código vencido o ya usado no sirve; se pide otro.
+- Un archivo con extensión de imagen pero otro contenido se rechaza.
+- Si la IA falla o se agota la cuota, el chat da una respuesta de respaldo.
+- Si el correo falla, la cola reintenta y el aviso sigue visible en la web.
+- Repetir el proceso diario no duplica avisos.
+
+## Requirements *(requisitos)*
+
+### Functional Requirements *(funcionales)*
+
+#### Acceso y cuentas
+| ID | Requisito |
+|---|---|
+| FR-001 | Registrar cuentas con correo verificado por código y contraseña de 8 caracteres o más, como estudiante o mentor |
+| FR-002 | Iniciar y cerrar sesión; la sesión dura 90 días y se renueva con el uso |
+| FR-003 | Recuperar la contraseña con un código al correo |
+| FR-004 | Exigir verificación antirrobots (Turnstile) al ingresar y al pedir códigos |
+| FR-005 | Editar nombre, comunidad, presentación y foto propia |
+| FR-006 | Dar el rol de administrador solo a los correos configurados como secreto |
+
+#### Catálogo, ruta y avisos
+| ID | Requisito |
+|---|---|
+| FR-007 | Listar y filtrar convocatorias (beca, admisión, curso, programa) por tipo, texto, ciudad, costo y cierre |
+| FR-008 | Mostrar fuente oficial y fecha de verificación en cada convocatoria; marcar las cerradas |
+| FR-009 | Ver convocatorias en tarjetas o por fecha, y compartirlas |
+| FR-010 | Listar instituciones |
+| FR-011 | Guardar el perfil del joven y calcular su ruta con reglas deterministas |
+| FR-012 | Pedir y registrar la autorización del tutor de un menor con un enlace de un solo uso (7 días) |
+| FR-013 | Seguir y dejar de seguir convocatorias; ver "Mis fechas" |
+| FR-014 | Generar avisos a 30, 7 y 1 día del cierre sin duplicados y enviarlos por correo si la persona lo permite |
+| FR-015 | Anunciar una convocatoria nueva a los estudiantes desde el panel |
+
+#### Mentores y chat
+| ID | Requisito |
+|---|---|
+| FR-016 | Postular, editar y pausar un perfil de mentor (situación, carrera, institución, historia, costos, ayuda, horarios, idiomas, WhatsApp) |
+| FR-017 | Aprobar o suspender mentores; recibir y cerrar reportes |
+| FR-018 | Mostrar el contacto de un mentor solo a estudiantes autorizados |
+| FR-019 | Responder preguntas con un asistente de IA basado en el catálogo, citando fuentes |
+
+#### Administración y contenido
+| ID | Requisito |
+|---|---|
+| FR-020 | Crear, editar y eliminar convocatorias (con afiche) e instituciones |
+| FR-021 | Ver el resumen: totales, registros por día, vigentes por tipo, personas por rol, próximos cierres y lo más seguido |
+| FR-022 | Cambiar roles, suspender cuentas y descargar la lista de usuarios (CSV) |
+| FR-023 | Registrar quién hizo cada cambio importante |
+| FR-024 | Gestionar las fotos de portada (subir varias, ordenar, poner texto, quitar) |
+| FR-025 | Publicar, editar, ocultar y eliminar comunicados y preguntas frecuentes |
+
+#### Interfaz
+| ID | Requisito |
+|---|---|
+| FR-026 | Distinguir las áreas pública, estudiante, mentor y administración por color, nombre y menú |
+| FR-027 | Buscar convocatorias, instituciones y mentores desde cualquier pantalla, sin importar tildes |
+| FR-028 | Ofrecer modo claro y oscuro y funcionar en celular y computadora |
+
+### Non-Functional Requirements *(no funcionales)*
+
+| ID | Atributo | Requisito | Cómo se cumple | Cómo se comprueba |
+|---|---|---|---|---|
+| NFR-001 | Seguridad: contraseñas | No guardar contraseñas legibles | PBKDF2-SHA256, 100 000 iteraciones (máximo de Workers), sal por cuenta | Pruebas de autenticación |
+| NFR-002 | Seguridad: sesiones | Una copia de la base no entrega sesiones | Solo el hash del token; cookie HttpOnly, Secure, SameSite=Lax | Revisión de código |
+| NFR-003 | Seguridad: abuso | Frenar robots y fuerza bruta | Turnstile y límites en KV (3 códigos/10 min por correo, 30/h por red; 8 ingresos/15 min por correo, 60/h por red) | `turnstile.test.ts`, `auth.test.ts` |
+| NFR-004 | Seguridad: permisos | Cada operación se autoriza en el servidor | `domain/permissions.ts` y middleware `need` | Pruebas de extremo a extremo con roles distintos |
+| NFR-005 | Seguridad: archivos | Rechazar archivos disfrazados | Tipo por los primeros bytes, 2 MB máximo, bucket privado | `account.test.ts`, `covers.test.ts` |
+| NFR-006 | Privacidad | Proteger a menores y datos personales | Autorización del tutor, fotos privadas, chat sin guardar mensajes, foto sin metadatos EXIF | `community.test.ts` |
+| NFR-007 | Costo | Operar sin pagar | Solo planes gratuitos (R2 pide registrar una tarjeta) | Panel de Cloudflare |
+| NFR-008 | Disponibilidad | Seguir funcionando si falla un servicio externo | Cola con reintentos para correo; respuesta de respaldo del chat | Revisión de código y recorridos locales (el chat aún no tiene prueba unitaria) |
+| NFR-009 | Rendimiento | Páginas ligeras y rápidas | Estáticos en la red de Cloudflare, caché de consultas en el navegador, fotos reducidas antes de subir | Por medir con Lighthouse |
+| NFR-010 | Capacidad | Atender a un distrito completo | Plan gratuito: 100 000 solicitudes/día de Workers (cada llamada a la API cuenta 2) | Métricas de Cloudflare |
+| NFR-011 | Usabilidad | Que nadie se confunda de rol | Color, nombre y menú propios por área; textos en español sencillo | Piloto |
+| NFR-012 | Accesibilidad | Usable con teclado y lector de pantalla | Etiquetas en formularios y botones, foco visible, contraste en ambos temas, respeto a "menos movimiento" | Revisión manual (falta auditoría formal) |
+| NFR-013 | Adaptabilidad | Celular primero | Diseño fluido; menú lateral plegable | Revisión a 375 px y 1280 px |
+| NFR-014 | Mantenibilidad | Cambiar proveedores sin tocar reglas | Arquitectura limpia con puertos y adaptadores | Pruebas con dobles en memoria |
+| NFR-015 | Calidad de código | No publicar código roto | CI: tipos, pruebas y compilación antes de publicar | GitHub Actions |
+| NFR-016 | Trazabilidad | Saber quién cambió qué | Tabla `audit_log` | Panel → Actividad |
+| NFR-017 | Compatibilidad | Evolucionar sin romper clientes | API versionada `/v1`; cambios incompatibles van en `/v2` | Contrato |
+| NFR-018 | Portabilidad de datos | Sacar los datos fácilmente | SQL estándar en D1; CSV de usuarios | Panel → Usuarios |
+
+### Key Entities *(entidades)*
+
+Usuario, Rol, Código de acceso, Sesión, Perfil de joven, Solicitud al tutor, Institución, Convocatoria, Mentor, Reporte, Seguimiento, Aviso, Foto de portada, Publicación (comunicado o pregunta) y Registro de actividad. Detalle en [data-model.md](data-model.md).
+
+## Success Criteria *(criterios de éxito)*
+
+### Measurable Outcomes
+
+| ID | Criterio | Estado |
+|---|---|---|
+| SC-001 | Encontrar una convocatoria vigente en menos de 3 clics | Cumplido |
+| SC-002 | 100% de convocatorias con fuente y fecha | Cumplido (campos obligatorios) |
+| SC-003 | Registro y perfil en menos de 3 minutos | Por medir en el piloto |
+| SC-004 | Cada aviso programado se genera una sola vez | Cumplido (clave única) |
+| SC-005 | Cero accesos a rutas de gestión sin permiso | Cumplido (pruebas de permisos y recorridos por rol) |
+| SC-006 | Inicio en menos de 3 s con conexión móvil lenta | Por medir |
+| SC-007 | Piloto: 20 jóvenes con perfil y 5 contactos a mentores | Pendiente |
+
+## Assumptions *(supuestos y límites)*
+
+- El catálogo lo carga el administrador o un curador; no se copia de redes sociales.
+- El contacto es por enlace `wa.me`; no se usa la API de WhatsApp.
+- Gmail por Apps Script permite unos 100 correos al día.
+- **Fuera de alcance**: pagos, mensajería propia, notificaciones push, modo sin conexión y tutorías con IA.

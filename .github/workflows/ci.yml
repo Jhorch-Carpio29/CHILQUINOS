@@ -35,7 +35,7 @@ jobs:
     steps:
       - name: Falta el token de Cloudflare
         if: env.HAS_TOKEN != 'true'
-        run: echo "::warning::No se publicó. Agrega el secreto CLOUDFLARE_API_TOKEN (ver specs/001-chaski-plataforma/despliegue.md)."
+        run: echo "::warning::No se publicó. Agrega el secreto CLOUDFLARE_API_TOKEN (ver .specify/specs/001-chaski-plataforma/operacion/despliegue.md)."
       - uses: actions/checkout@v4
         if: env.HAS_TOKEN == 'true'
       - uses: actions/setup-node@v4

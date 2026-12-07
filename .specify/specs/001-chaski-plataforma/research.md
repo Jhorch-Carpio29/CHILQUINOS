@@ -26,5 +26,5 @@ Fuente de las cuotas: documentación oficial de Cloudflare consultada el 2026-12
 
 ## Riesgos y mitigaciones
 - Agotar neuronas diarias → límite por usuario (30/h autenticado, 8/h anónimo), caché y no invocar la IA sin contexto.
-- Cuenta de Cloudflare equivocada → ver `infra-cloudflare.md` (verificación obligatoria antes de cualquier despliegue).
+- Cuenta de Cloudflare equivocada → ver `operacion/infra-cloudflare.md` (verificación obligatoria antes de cualquier despliegue).
 - Datos de menores → consentimiento de tutor, datos mínimos, contacto solo autenticado.

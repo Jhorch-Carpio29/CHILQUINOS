@@ -8,7 +8,7 @@ Sitio: https://chaski-web.chaski-chilcas.workers.dev
 - `apps/api` — Backend (Cloudflare Worker, Hono, D1, R2, KV, Queues, Cron, Workers AI). Arquitectura limpia.
 - `apps/web` — Frontend (React, Vite, Tailwind, TanStack Router/Query, PWA).
 - `packages/contracts` — Esquemas Zod compartidos (contrato de la API `/v1`).
-- `specs/` y `.specify/` — Spec Kit: **toda la documentación**. Empieza por [specs/001-chaski-plataforma](specs/001-chaski-plataforma/README.md).
+- `.specify/` — Spec Kit: **toda la documentación**. Empieza por el [índice](.specify/specs/001-chaski-plataforma/README.md).
 
 ## Desarrollo local
 ```powershell

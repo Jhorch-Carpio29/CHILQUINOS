@@ -1,6 +1,19 @@
 # Tasks: Chaski
 
-Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
+**Input**: documentos de `.specify/specs/001-chaski-plataforma/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/api-v1.md)
+
+**Tests**: obligatorias en las reglas críticas (constitución, principio III).
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: se puede hacer en paralelo
+- **[Story]**: historia de [spec.md](spec.md) a la que pertenece (US1…US11)
+
+## Path Conventions
+
+Web app: `apps/api/src/`, `apps/web/src/`, `packages/contracts/`, pruebas en `apps/api/test/`.
 
 ## Fase 0 — Fundamentos
 - [x] T001 Monorepo con npm workspaces (`apps/api`, `apps/web`, `packages/contracts`)
@@ -11,7 +24,7 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T006 API: autenticación OTP + sesiones + puerto de correo (Resend / consola en dev)
 - [x] T007 API: RBAC (`permissions`, `requirePermission`) con pruebas
 - [x] T008 Web: Vite + React + Tailwind + TanStack Router/Query + cliente API tipado
-- [x] T009 Docs: ADR iniciales en `adr/`
+- [x] T009 Docs: ADR iniciales en `arquitectura/adr/`
 
 ## Fase 1 — Catálogo y panel admin (US1, US7)
 - [x] T010 [US1] Casos de uso de listado/filtro/detalle de convocatorias, becas, instituciones
@@ -43,7 +56,7 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T025 Despliegue en Cloudflare (API y web), dominio `workers.dev`, secretos
 - [ ] T026 Piloto con jóvenes de Chilcas y ajustes
 
-## Infraestructura (ver `infra-cloudflare.md`)
+## Infraestructura (ver `operacion/infra-cloudflare.md`)
 - [x] T027 Reconectar el MCP de Cloudflare a la cuenta destino y registrar su ID (bloqueante del despliegue)
 - [ ] T028 Verificar cuotas de KV, Queues y R2 con la documentación
 - [x] T029 Crear D1 `chaski-db`, KV `chaski-kv` y registrar sus IDs en `apps/api/wrangler.jsonc`
@@ -98,6 +111,17 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T066 Comunicados y preguntas frecuentes editables (migración 0008)
 - [x] T067 Buscador general
 - [x] T068 Reunir toda la documentación en Spec Kit
+- [x] T069 Mover la documentación dentro de `.specify/` y ordenarla según las plantillas
 
 ## Pendiente
 - [ ] Piloto en Chilcas · Notificaciones push · Linter · Recorridos de extremo a extremo en CI
+
+## Dependencies & Execution Order
+
+- La fase 0 bloquea a las demás.
+- Las fases 1 a 5 siguen las historias; la ruta (US3) necesita el perfil (US2) y los avisos (US4) necesitan el catálogo (US1).
+- El despliegue necesita la cuenta de Cloudflare verificada (T027).
+
+## Implementation Strategy
+
+Entrega por incrementos: primero el catálogo y el panel (producto mínimo), luego cuentas y ruta, después avisos, mentores y chat. Cada fase se publicó funcionando antes de empezar la siguiente.
