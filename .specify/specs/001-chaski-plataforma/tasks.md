@@ -121,6 +121,13 @@ Web app: `apps/api/src/`, `apps/web/src/`, `packages/contracts/`, pruebas en `ap
 - [x] T074 [US9] Fotos propias para la pantalla de ingreso desde el panel
 - [x] T075 Imagen de arquitectura general con logos de las tecnologías (ADR 0007)
 
+## Fase 14 — Perfil de mentor confiable (US5)
+- [x] T076 Migración 0010, contratos y reglas de documentos con pruebas (`apps/api`)
+- [x] T077 [US5] Editor del mentor con formación, experiencia, logros, habilidades y documentos
+- [x] T078 [US5] Perfil público con línea de tiempo, panel de confianza y documentos
+- [x] T079 [US5] Verificación de documentos en el panel de administración
+- [x] T080 Aviso y reintento cuando la verificación antirrobots no carga
+
 ## Pendiente
 - [ ] Piloto en Chilcas · Notificaciones push · Linter · Recorridos de extremo a extremo en CI
 

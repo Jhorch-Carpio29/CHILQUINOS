@@ -4,7 +4,7 @@ import { Icon } from "../../shared/ui/Icon";
 import { StatCard } from "../../shared/ui/StatCard";
 import { useShare } from "./useShare";
 
-type Mine = MentorPrivate & Pick<Mentor, "id" | "status" | "featured" | "story" | "realCosts" | "schedule" | "helpsWith" | "highSchool">;
+type Mine = MentorPrivate & Pick<Mentor, "id" | "status" | "featured" | "story" | "realCosts" | "schedule" | "helpsWith" | "highSchool" | "details">;
 
 const STATUS: Record<Mentor["status"], { title: string; text: string; tone: string }> = {
   pendiente: { title: "En revisión", text: "El equipo lo verá pronto. Todavía no es visible.", tone: "bg-amber-50 text-amber-900" },
@@ -26,6 +26,12 @@ export function MentorOverview({ mentor: m, hasPhoto, onPause }: { mentor: Mine;
     ["Temas en los que ayudas", m.helpsWith.length > 0],
     ["Horario para responder", !!m.schedule],
     ["Colegio de procedencia", !!m.highSchool],
+    ["Frase de presentación", !!m.details.headline],
+    ["Al menos una experiencia", m.details.experiences.length > 0],
+    ["Logros, becas o cursos", m.details.achievements.length > 0],
+    ["Tu consejo", !!m.details.advice],
+    ["CV subido", m.files.some((d) => d.kind === "cv")],
+    ["Estudios verificados", m.files.some((d) => (d.kind === "constancia" || d.kind === "titulo") && d.status === "verificado")],
   ];
   const done = checks.filter(([, ok]) => ok).length;
   const percent = Math.round((done / checks.length) * 100);

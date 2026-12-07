@@ -1,4 +1,5 @@
 import type { Mentor, MentorInput, MentorPrivate, Report } from "@chaski/contracts";
+import { canBeShared, provesStudies } from "../../domain/document";
 import { contactBlockedReason, isSurelyAdult } from "../../domain/consent";
 import { DomainError, notFound } from "../../domain/errors";
 import { can } from "../../domain/permissions";
@@ -6,7 +7,7 @@ import type { AuditLog, Clock, Hasher, Mailer, UserRecord, UserRepository } from
 import type { ProfileRepository } from "./profile";
 
 export type MentorStatus = Mentor["status"];
-export interface MentorRecord extends Omit<Mentor, "whatsappUrl" | "contactBlockedReason">, MentorPrivate {
+export interface MentorRecord extends Omit<Mentor, "whatsappUrl" | "contactBlockedReason" | "verifiedStudies" | "documents">, MentorPrivate {
   userId: string;
   whatsappNumber: string;
 }
@@ -28,8 +29,10 @@ export interface MentorRepository {
 }
 
 /** Quita los datos privados antes de devolver un mentor. */
-function publicFields({ userId: _userId, whatsappNumber: _number, reviewNote: _note, views: _views, contacts: _contacts, ...rest }: MentorRecord) {
-  return rest;
+function publicFields({ userId: _userId, whatsappNumber: _number, reviewNote: _note, views: _views, contacts: _contacts, files, ...rest }: MentorRecord) {
+  const verifiedStudies = files.some((d) => d.status === "verificado" && provesStudies(d.kind));
+  // Los enlaces y documentos permiten contactar o traen datos personales: se añaden solo a quien puede.
+  return { ...rest, verifiedStudies, details: { ...rest.details, linkedin: "", portfolio: "" } };
 }
 
 export class MentorService {
@@ -54,13 +57,19 @@ export class MentorService {
       blocked === null && m.status === "aprobado"
         ? `https://wa.me/${m.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent("Hola, te escribo desde Chaski.")}`
         : null;
-    return { ...publicFields(m), whatsappUrl: url, contactBlockedReason: blocked };
+    const full = !!viewer && (viewer.id === m.userId || can(viewer.roles, "mentor:moderate"));
+    const trusted = full || blocked === null;
+    const documents = m.files
+      .filter((d) => trusted && d.shared && d.status === "verificado" && canBeShared(d.kind))
+      .map(({ id, kind, title, url }) => ({ id, kind, title, url }));
+    const shown = publicFields(m);
+    return { ...shown, details: trusted ? m.details : shown.details, documents, whatsappUrl: url, contactBlockedReason: blocked };
   }
 
   async list() {
     const rows = await this.repo.listByStatus("aprobado");
     // En el listado no se entrega el contacto: solo en el perfil.
-    const items: Mentor[] = rows.map((m) => ({ ...publicFields(m), whatsappUrl: null, contactBlockedReason: null }));
+    const items: Mentor[] = rows.map((m) => ({ ...publicFields(m), documents: [], whatsappUrl: null, contactBlockedReason: null }));
     return { items, total: items.length };
   }
 
@@ -117,6 +126,7 @@ export class MentorService {
       reviewNote: null,
       views: current?.views ?? 0,
       contacts: current?.contacts ?? 0,
+      files: current?.files ?? [],
     };
     await this.repo.upsert(record);
     await this.users.addRole(user.id, "mentor");

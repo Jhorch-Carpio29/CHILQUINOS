@@ -1,6 +1,6 @@
 # Modelo de datos (D1 / SQLite)
 
-Migraciones en `apps/api/migrations/` (0001–0009). Identificadores en texto (UUID); fechas ISO-8601 UTC.
+Migraciones en `apps/api/migrations/` (0001–0010). Identificadores en texto (UUID); fechas ISO-8601 UTC.
 
 ```mermaid
 erDiagram
@@ -16,6 +16,7 @@ erDiagram
   opportunities ||--o{ notifications : genera
   mentors ||--o{ reports : recibe
   mentors ||--o{ mentor_contacts : acumula
+  mentors ||--o{ mentor_documents : sube
 ```
 
 | Tabla | Campos principales | Reglas |
@@ -28,7 +29,8 @@ erDiagram
 | `opportunities` | `kind`, `title`, `summary`, `requirements`, `institution_id`, `city`, `cost_pen_per_month`, `opens_at`, `closes_at`, `source_url`, `verified_at`, `image_key` | Fuente y verificación obligatorias |
 | `youth_profiles` | `birth_year`, `school_year`, `interests`, `monthly_budget_pen`, `wants_to_leave`, `guardian_email`, `guardian_consent_at` | Menor sin consentimiento no contacta |
 | `guardian_requests` | `token_hash`, `guardian_email`, `expires_at`, `used_at` | 7 días, un uso |
-| `mentors` | `display_name`, `situation`, `career`, `institution`, `city`, `high_school`, `graduation_year`, `story`, `real_costs`, `helps_with`, `schedule`, `languages`, `whatsapp_number`, `status`, `featured`, `review_note`, `views` | `photo_url` quedó sin uso: la foto es la de la cuenta |
+| `mentors` | `display_name`, `situation`, `career`, `institution`, `city`, `high_school`, `graduation_year`, `story`, `real_costs`, `helps_with`, `schedule`, `languages`, `whatsapp_number`, `status`, `featured`, `review_note`, `views`, `details` (JSON con la trayectoria) | `photo_url` quedó sin uso: la foto es la de la cuenta |
+| `mentor_documents` | `mentor_id`, `kind` (cv, constancia, titulo, certificado), `title`, `file_key`, `mime`, `size`, `shared`, `status` (pendiente, verificado, rechazado), `note` | El archivo está en R2 |
 | `mentor_contacts` | `(mentor_id, user_id, day)` | Un contacto por persona, mentor y día |
 | `reports` | `mentor_id`, `reporter_id`, `reason`, `status` | Los cierra un moderador |
 | `follows` | `(user_id, opportunity_id)` | |
@@ -38,7 +40,7 @@ erDiagram
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `detail` | Cambios importantes |
 
 ## Archivos en R2 (`chaski-files`)
-`avatars/{usuario}/…` (privadas), `covers/{convocatoria}/…` y `site/{foto}/…` (públicas a través del API).
+`avatars/{usuario}/…` (privadas), `covers/{convocatoria}/…` y `site/{foto}/…` (públicas a través del API) y `mentor-docs/{mentor}/…` (privados: se comprueba el permiso en cada descarga).
 
 ## Estados del mentor
 `pendiente` → `aprobado` ⇄ `pausado` (decide el mentor) · `suspendido` (decide el moderador). Solo `aprobado` aparece en el sitio.
@@ -55,3 +57,4 @@ erDiagram
 | 0007 | Situación del mentor y orden del carrusel |
 | 0008 | Comunicados y preguntas frecuentes |
 | 0009 | Mentores destacados, observaciones y cifras; fotos del ingreso |
+| 0010 | Trayectoria y documentos del mentor |

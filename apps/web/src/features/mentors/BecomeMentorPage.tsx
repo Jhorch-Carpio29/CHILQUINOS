@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MENTOR_SITUATIONS, type MentorInput, type MentorSituation } from "@chaski/contracts";
+import { EMPTY_MENTOR_DETAILS, MENTOR_SITUATIONS, type MentorDetails, type MentorInput, type MentorSituation } from "@chaski/contracts";
 import { api } from "../../api/client";
 import { Avatar } from "../../shared/ui/Avatar";
 import { Banner } from "../../shared/ui/Banner";
@@ -12,12 +12,14 @@ import { useAccount } from "../account/useAccount";
 import { useSession } from "../auth/useSession";
 import { SITUATION_LABEL } from "./situation";
 import { MentorOverview } from "./MentorOverview";
+import { MentorDocuments } from "./MentorDocuments";
+import { AchievementFields, ExperienceFields } from "./TrajectoryFields";
 
 type Form = Omit<MentorInput, "situation" | "birthYear" | "helpsWith" | "languages"> & { situation: MentorSituation | ""; birthYear: number | null };
 
 const EMPTY: Form = {
   displayName: "", highSchool: null, graduationYear: null, situation: "", career: "", institution: "", city: "",
-  story: "", realCosts: null, schedule: null, whatsappNumber: "", birthYear: null,
+  story: "", realCosts: null, schedule: null, whatsappNumber: "", birthYear: null, details: EMPTY_MENTOR_DETAILS,
 };
 const split = (v: string, max: number) => v.split(",").map((x) => x.trim()).filter(Boolean).slice(0, max);
 
@@ -72,16 +74,20 @@ function MentorForm() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [helps, setHelps] = useState("");
   const [languages, setLanguages] = useState("Castellano, Quechua");
+  const [skills, setSkills] = useState("");
   const current = mine.data?.mentor;
+  const details = form.details;
+  const setDetails = (patch: Partial<MentorDetails>) => setForm((f) => ({ ...f, details: { ...f.details, ...patch } }));
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
 
   // Solo al cargar el perfil: una actualización en segundo plano no debe borrar lo que se está escribiendo.
   useEffect(() => {
     if (!current) return;
-    const { id: _id, status: _status, photoUrl: _photo, featured: _featured, reviewNote: _note, views: _views, contacts: _contacts, helpsWith, languages: spoken, situation, ...input } = current;
+    const { id: _id, status: _status, photoUrl: _photo, featured: _featured, reviewNote: _note, views: _views, contacts: _contacts, files: _files, helpsWith, languages: spoken, situation, ...input } = current;
     set({ ...input, situation: situation ?? "" });
     setHelps(helpsWith.join(", "));
     setLanguages(spoken.join(", "));
+    setSkills(input.details.skills.join(", "));
   }, [current?.id]);
   useEffect(() => {
     if (profile.data?.birthYear) set({ birthYear: profile.data.birthYear });
@@ -105,6 +111,17 @@ function MentorForm() {
     </label>
   );
 
+  const detail = (key: "headline" | "cycle" | "admissionMode" | "scholarships" | "linkedin" | "portfolio", label: string, max: number, placeholder: string, wide = false) => (
+    <label className={wide ? "label sm:col-span-2" : "label"}>{label}
+      <input className="input" type={key === "linkedin" || key === "portfolio" ? "url" : "text"} maxLength={max} placeholder={placeholder} value={details[key]} onChange={(e) => setDetails({ [key]: e.target.value })} />
+    </label>
+  );
+  const long = (key: "motivation" | "advice", label: string) => (
+    <label className="label sm:col-span-2">{label}
+      <textarea className="input" maxLength={600} value={details[key]} onChange={(e) => setDetails({ [key]: e.target.value })} />
+    </label>
+  );
+
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
@@ -118,12 +135,14 @@ function MentorForm() {
         <Link to="/perfil" className="btn-ghost">{account?.avatarUrl ? "Cambiar foto" : "Subir foto"}</Link>
       </div>
 
+      <MentorDocuments files={current?.files ?? []} ready={!!current} />
+
       <form
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!form.situation || !form.birthYear) return;
-          save.mutate({ ...form, situation: form.situation, birthYear: form.birthYear, helpsWith: split(helps, 10), languages: split(languages, 5) });
+          save.mutate({ ...form, situation: form.situation, birthYear: form.birthYear, helpsWith: split(helps, 10), languages: split(languages, 5), details: { ...details, skills: split(skills, 15) } });
         }}
       >
         <Group step={1} title="Sobre ti">
@@ -138,6 +157,7 @@ function MentorForm() {
             <input className="input" required placeholder="+51999999999" value={form.whatsappNumber} onChange={(e) => set({ whatsappNumber: e.target.value.replace(/\s/g, "") })} />
             <span className="mt-1 block text-xs font-normal text-stone-500">No aparece en listas: solo estudiantes autorizados reciben el botón para escribirte.</span>
           </label>
+          {detail("headline", "Frase de presentación (opcional)", 140, "Estudiante de Enfermería, te ayudo a postular", true)}
         </Group>
 
         <Group step={2} title="Tu carrera">
@@ -150,6 +170,12 @@ function MentorForm() {
           {text("career", "Carrera u oficio", true, "Ingeniería de Sistemas")}
           {text("institution", "Dónde estudias o estudiaste", true, "UNSCH")}
           {text("city", "Ciudad donde vives", true, "Ayacucho")}
+          {detail("cycle", "Ciclo o año que cursas", 40, "VI ciclo")}
+          <label className="label">Año en que ingresaste
+            <input className="input" type="number" min={1950} max={2100} value={details.admissionYear ?? ""} onChange={(e) => setDetails({ admissionYear: e.target.value ? Number(e.target.value) : null })} />
+          </label>
+          {detail("admissionMode", "Cómo ingresaste", 80, "Examen ordinario, CEPRE, primeros puestos…")}
+          {detail("scholarships", "Becas o apoyos que tuviste", 300, "Beca 18, comedor universitario…")}
         </Group>
 
         <Group step={3} title="Tu colegio (opcional)">
@@ -173,6 +199,25 @@ function MentorForm() {
             <input className="input" value={languages} onChange={(e) => setLanguages(e.target.value)} />
           </label>
           <div className="sm:col-span-2">{text("schedule", "¿Cuándo puedes responder?", false, "Sábados por la tarde")}</div>
+          {long("motivation", "Por qué quieres ser mentor")}
+          {long("advice", "Tu consejo para quien está por salir del colegio")}
+        </Group>
+
+        <Group step={5} title="Tu experiencia (trabajos, prácticas, proyectos)">
+          <ExperienceFields details={details} onChange={setDetails} />
+        </Group>
+
+        <Group step={6} title="Logros, becas y cursos">
+          <AchievementFields details={details} onChange={setDetails} />
+        </Group>
+
+        <Group step={7} title="Habilidades y enlaces">
+          <label className="label sm:col-span-2">Lo que sabes hacer (separa con comas)
+            <input className="input" placeholder="Excel, redacción, primeros auxilios" value={skills} onChange={(e) => setSkills(e.target.value)} />
+          </label>
+          {detail("linkedin", "LinkedIn (opcional)", 200, "https://www.linkedin.com/in/…")}
+          {detail("portfolio", "Portafolio o trabajo (opcional)", 200, "https://…")}
+          <p className="text-xs text-stone-500 sm:col-span-2">Los enlaces solo los ven estudiantes autorizados.</p>
         </Group>
 
         <button className="btn w-full py-3" disabled={save.isPending}>{save.isPending ? "Enviando…" : "Enviar a revisión"}</button>

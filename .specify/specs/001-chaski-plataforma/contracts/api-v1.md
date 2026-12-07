@@ -24,7 +24,7 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `GET /opportunities` | Filtros `kind`, `q`, `city`, `maxCost`, `closingInDays`, `includeClosed` |
 | `GET /opportunities/{id}` | Detalle con fuente y fecha |
 | `GET /institutions` | Instituciones |
-| `GET /mentors`, `GET /mentors/{id}` | Mentores aprobados, destacados primero; el contacto solo para estudiantes autorizados. El dueño y la moderación ven la vista previa |
+| `GET /mentors`, `GET /mentors/{id}` | Mentores aprobados, destacados primero; el contacto solo para estudiantes autorizados. El dueño y la moderación ven la vista previa. `verifiedStudies` es público; `documents` y los enlaces solo llegan a quien puede contactar |
 | `GET /site/photos?place=` | Fotos de `portada` (por defecto) o de `ingreso` |
 | `GET /site/posts` | Comunicados y preguntas visibles para quien consulta |
 | `GET /files/covers/{id}/{archivo}`, `GET /files/site/{id}/{archivo}` | Imágenes públicas |
@@ -42,7 +42,10 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `GET /me/follows`; `PUT`, `DELETE /me/follows/{id}` | Seguimiento |
 | `GET /me/notifications`; `POST /me/notifications/{id}/read` | Avisos |
 | `GET`, `PUT /me/preferences` | Recibir o no correos |
-| `GET /me/mentor`; `PUT /me/mentor` (`mentor:apply`); `PUT /me/mentor/paused` | Perfil de mentor (pide `situation` y `birthYear`) |
+| `GET /me/mentor`; `PUT /me/mentor` (`mentor:apply`); `PUT /me/mentor/paused` | Perfil de mentor (pide `situation` y `birthYear`; `details` lleva la trayectoria) |
+| `POST /me/mentor/documents?kind=&title=&shared=` (`mentor:apply`) | Sube un PDF (5 MB) o imagen (2 MB) como cuerpo; 6 como máximo, 12 subidas/h |
+| `PUT /me/mentor/documents/{id}` (`shared`); `DELETE` | Compartir o quitar un documento propio |
+| `GET /files/mentor-docs/{id}` | Dueño y moderación; los demás solo si está compartido, verificado y pueden contactar (`404` si no) |
 | `POST /reports` (`report:create`) | Reportar un mentor (5/h) |
 | `POST /mentors/{id}/contact` | Registra que se abrió el WhatsApp (`403` si no puede contactar) |
 
@@ -54,6 +57,7 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `POST /admin/opportunities/{id}/announce` | `catalog:write` |
 | `POST /admin/institutions`; `PUT`, `DELETE /admin/institutions/{id}` | `catalog:write` |
 | `GET /admin/mentors`; `PUT /admin/mentors/{id}/status` (`status`, `note`); `PUT /admin/mentors/{id}/featured` | `mentor:moderate` |
+| `PUT /admin/mentor-documents/{id}` (`status`, `note`) | `mentor:moderate`: verificar o rechazar un documento |
 | `POST /admin/reports/{id}/close` | `report:review` |
 | `GET /admin/stats` | `users:manage` |
 | `GET /admin/users`; `PUT /admin/users/{id}/roles`; `PUT /admin/users/{id}/blocked` | `users:manage` |

@@ -20,6 +20,8 @@ export function MentorCard({ m }: { m: Mentor }) {
         <p className="text-sm font-semibold text-clay">{m.career}</p>
         <p className="text-xs text-stone-500">{m.institution} · {m.city}</p>
         {m.situation && <p className="mt-1 text-xs text-stone-500">{SITUATION_LABEL[m.situation]}</p>}
+        {m.verifiedStudies && <p className="mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-900"><Icon name="check" className="h-3.5 w-3.5" /> Estudios verificados</p>}
+        {m.details.headline && <p className="mt-2 line-clamp-2 text-sm text-stone-600">{m.details.headline}</p>}
         <div className="mt-3 flex flex-wrap gap-1">{m.helpsWith.slice(0, 3).map((h) => <span key={h} className="chip">{h}</span>)}</div>
         <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-clay">Ver perfil <Icon name="arrow" className="h-4 w-4" /></span>
       </div>

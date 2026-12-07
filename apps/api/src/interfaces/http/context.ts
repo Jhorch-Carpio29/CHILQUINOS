@@ -5,6 +5,7 @@ import type { CatalogService } from "../../application/use-cases/catalog";
 import type { ChatService } from "../../application/use-cases/chat";
 import type { FollowService } from "../../application/use-cases/follows";
 import type { MentorService } from "../../application/use-cases/mentors";
+import type { MentorDocumentService } from "../../application/use-cases/mentor-documents";
 import type { ProfileService } from "../../application/use-cases/profile";
 import type { CoverService } from "../../application/use-cases/covers";
 import type { InstitutionService } from "../../application/use-cases/institutions";
@@ -30,6 +31,7 @@ export interface Services {
   profiles: ProfileService;
   follows: FollowService;
   mentors: MentorService;
+  documents: MentorDocumentService;
   users: UserRepository;
   limiter: RateLimiter;
   audit: AuditLog;

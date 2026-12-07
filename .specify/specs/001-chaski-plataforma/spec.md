@@ -137,6 +137,11 @@ Como joven, conozco mentores de mi tierra y les escribo por WhatsApp. Como mento
 4. **Given** un perfil en revisión, **When** moderación pide cambios, **Then** el mentor ve la observación y recibe un correo
 5. **Given** un perfil publicado, **When** moderación lo destaca, **Then** aparece primero en el listado y en el inicio
 6. **Given** varias visitas y contactos, **When** el mentor abre su perfil, **Then** ve cuántos fueron y nadie más (salvo moderación) los ve
+7. **Given** un mentor con perfil guardado, **When** completa formación, experiencia, logros, habilidades y consejo, **Then** su perfil público los muestra ordenados
+8. **Given** un mentor que sube su CV o su constancia, **When** todavía no se verifican, **Then** solo él y moderación pueden abrirlos
+9. **Given** una constancia o un título verificado, **When** alguien mira el perfil, **Then** ve el sello "Estudios verificados"
+10. **Given** un documento compartido y verificado, **When** lo abre un estudiante autorizado, **Then** lo ve; un visitante o un menor sin autorización no
+11. **Given** un documento ilegible, **When** moderación lo rechaza con un motivo, **Then** el mentor lo ve y puede subir otro
 
 ---
 
@@ -245,6 +250,10 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 | FR-030 | Pedir cambios a un mentor con una observación y avisarle por correo al aprobar, observar o suspender |
 | FR-031 | Destacar mentores publicados |
 | FR-032 | Mostrar al mentor y a moderación las visitas, los contactos y la calidad del perfil |
+| FR-033 | Registrar la trayectoria del mentor: presentación, ciclo, año y modalidad de ingreso, becas, motivación, consejo, experiencias, logros, habilidades y enlaces |
+| FR-034 | Subir, compartir y quitar documentos del mentor (CV, constancia, título, certificado): PDF o imagen, hasta 6 |
+| FR-035 | Verificar o rechazar con motivo cada documento y mostrar "Estudios verificados" solo con una constancia o un título aprobado |
+| FR-036 | Entregar documentos y enlaces del mentor solo a quien puede contactarlo; la constancia solo la ven el mentor y moderación |
 
 #### Administración y contenido
 | ID | Requisito |
@@ -285,10 +294,11 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 | NFR-016 | Trazabilidad | Saber quién cambió qué | Tabla `audit_log` | Panel → Actividad |
 | NFR-017 | Compatibilidad | Evolucionar sin romper clientes | API versionada `/v1`; cambios incompatibles van en `/v2` | Contrato |
 | NFR-018 | Portabilidad de datos | Sacar los datos fácilmente | SQL estándar en D1; CSV de usuarios | Panel → Usuarios |
+| NFR-019 | Privacidad: documentos | Que los papeles de un mentor no queden expuestos | Bucket privado, sin caché compartida, permiso comprobado en cada descarga, aviso de tapar el DNI | `documents.test.ts` y recorridos por rol |
 
 ### Key Entities *(entidades)*
 
-Usuario, Rol, Código de acceso, Sesión, Perfil de joven, Solicitud al tutor, Institución, Convocatoria, Mentor, Reporte, Seguimiento, Aviso, Foto de portada, Publicación (comunicado o pregunta) y Registro de actividad. Detalle en [data-model.md](data-model.md).
+Usuario, Rol, Código de acceso, Sesión, Perfil de joven, Solicitud al tutor, Institución, Convocatoria, Mentor, Documento del mentor, Reporte, Seguimiento, Aviso, Foto de portada, Publicación (comunicado o pregunta) y Registro de actividad. Detalle en [data-model.md](data-model.md).
 
 ## Success Criteria *(criterios de éxito)*
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_MENTOR_DETAILS } from "@chaski/contracts";
 import { MentorService, type MentorRecord, type MentorRepository } from "../src/application/use-cases/mentors";
 import { SiteService, type SitePhotoRecord } from "../src/application/use-cases/site";
 import type { ProfileRepository } from "../src/application/use-cases/profile";
@@ -18,7 +19,7 @@ function setup(initial: Partial<MentorRecord> = {}, mailFails = false) {
   const m: MentorRecord = {
     id: "m1", userId: "owner", displayName: "Rosa", photoUrl: null, highSchool: null, graduationYear: null, situation: "egresado",
     career: "Enfermería", institution: "UNSCH", city: "Ayacucho", story: "", realCosts: null, helpsWith: [], schedule: null,
-    languages: [], whatsappNumber: "+51999999999", status: "aprobado", featured: false, reviewNote: null, views: 0, contacts: 0, ...initial,
+    languages: [], whatsappNumber: "+51999999999", status: "aprobado", featured: false, reviewNote: null, views: 0, contacts: 0, files: [], details: EMPTY_MENTOR_DETAILS, ...initial,
   };
   const contacts = new Set<string>();
   const mails: { to: string; html: string }[] = [];

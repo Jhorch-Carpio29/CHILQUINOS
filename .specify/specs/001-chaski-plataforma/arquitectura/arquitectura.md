@@ -29,7 +29,7 @@ flowchart LR
   U -. verificación .-> TS[Turnstile]
   WEB -- "service binding /v1/*" --> API["Worker chaski-api<br/>Hono"]
   API --> D1[(D1: datos)]
-  API --> R2[(R2 privado: fotos y afiches)]
+  API --> R2[(R2 privado: fotos, afiches y documentos)]
   API --> KV[(KV: límites de uso)]
   API --> GW[AI Gateway] --> AI[Workers AI]
   API -- siteverify --> TS
@@ -160,3 +160,4 @@ GitHub (`main`) → GitHub Actions: tipos, pruebas y compilación → migracione
 | [0005](adr/0005-turnstile-y-roles.md) | Turnstile y separación de roles |
 | [0006](adr/0006-areas-por-rol-y-contenido-editable.md) | Áreas con identidad propia y contenido editable |
 | [0007](adr/0007-mentores-y-foto-de-ingreso.md) | Moderación con observaciones, destacados, cifras de mentores y fotos del ingreso |
+| [0008](adr/0008-trayectoria-y-documentos-del-mentor.md) | Trayectoria y documentos verificables del mentor |

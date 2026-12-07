@@ -2,11 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import type { AuditEntry } from "@chaski/contracts";
 import { api } from "../../api/client";
 
-const ENTITY: Record<string, string> = { opportunity: "convocatoria", mentor: "mentor", report: "reporte", user: "usuario", institution: "institución", photo: "foto de portada", post: "publicación" };
+const ENTITY: Record<string, string> = { opportunity: "convocatoria", mentor: "mentor", report: "reporte", user: "usuario", institution: "institución", photo: "foto de portada", post: "publicación", document: "un documento de mentor" };
 const ACTION: Record<string, string> = {
   block: "Suspendió a", unblock: "Reactivó a", create: "Creó", update: "Editó", delete: "Eliminó", image: "Cambió la imagen de", announce: "Avisó sobre",
   apply: "Postuló como", close: "Cerró", "set-roles": "Cambió roles de",
-  "status:aprobado": "Aprobó", "status:suspendido": "Suspendió", "status:pendiente": "Pidió cambios o devolvió a revisión", feature: "Destacó", unfeature: "Quitó el destacado de",
+  "status:aprobado": "Aprobó", "status:suspendido": "Suspendió", "status:pendiente": "Pidió cambios o devolvió a revisión", feature: "Destacó", "document:verificado": "Verificó", "document:rechazado": "Rechazó", "document:pendiente": "Devolvió a revisión", unfeature: "Quitó el destacado de",
 };
 const when = (iso: string) => new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
 

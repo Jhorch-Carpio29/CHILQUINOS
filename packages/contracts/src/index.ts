@@ -174,6 +174,74 @@ export const MENTOR_SITUATIONS = ["estudiando", "egresado", "titulado", "trabaja
 export const mentorSituationSchema = z.enum(MENTOR_SITUATIONS);
 export type MentorSituation = z.infer<typeof mentorSituationSchema>;
 
+const year = z.number().int().min(1950).max(2100);
+const secureUrl = z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(200)]);
+
+export const EXPERIENCE_KINDS = ["trabajo", "practicas", "voluntariado", "proyecto", "liderazgo"] as const;
+export const experienceSchema = z.object({
+  kind: z.enum(EXPERIENCE_KINDS),
+  title: z.string().trim().min(2).max(100),
+  place: z.string().trim().max(100),
+  from: year,
+  /** null: sigue en ello. */
+  to: year.nullable(),
+  description: z.string().trim().max(600),
+});
+export type Experience = z.infer<typeof experienceSchema>;
+
+export const achievementSchema = z.object({ title: z.string().trim().min(2).max(120), place: z.string().trim().max(100), year: year.nullable() });
+export type Achievement = z.infer<typeof achievementSchema>;
+
+/** Trayectoria del mentor: todo opcional, para que pueda completarla por partes. */
+export const mentorDetailsSchema = z.object({
+  headline: z.string().trim().max(140),
+  cycle: z.string().trim().max(40),
+  admissionYear: year.nullable(),
+  admissionMode: z.string().trim().max(80),
+  scholarships: z.string().trim().max(300),
+  motivation: z.string().trim().max(600),
+  advice: z.string().trim().max(600),
+  experiences: z.array(experienceSchema).max(10),
+  achievements: z.array(achievementSchema).max(10),
+  skills: z.array(z.string().trim().min(1).max(40)).max(15),
+  linkedin: secureUrl,
+  portfolio: secureUrl,
+});
+export type MentorDetails = z.infer<typeof mentorDetailsSchema>;
+export const EMPTY_MENTOR_DETAILS: MentorDetails = {
+  headline: "", cycle: "", admissionYear: null, admissionMode: "", scholarships: "", motivation: "", advice: "",
+  experiences: [], achievements: [], skills: [], linkedin: "", portfolio: "",
+};
+
+/* ── Documentos del mentor ── */
+export const DOCUMENT_KINDS = ["cv", "constancia", "titulo", "certificado"] as const;
+export const documentKindSchema = z.enum(DOCUMENT_KINDS);
+export type DocumentKind = z.infer<typeof documentKindSchema>;
+export const documentInputSchema = z.object({
+  kind: documentKindSchema,
+  title: z.string().trim().min(2).max(100),
+  shared: z.boolean(),
+});
+export type DocumentInput = z.infer<typeof documentInputSchema>;
+export const documentReviewSchema = z.object({
+  status: z.enum(["pendiente", "verificado", "rechazado"]),
+  note: z.string().trim().max(300).optional(),
+});
+export type DocumentReview = z.infer<typeof documentReviewSchema>;
+
+/** Vista completa: solo el propio mentor y moderación. */
+export interface MentorDocument extends DocumentInput {
+  id: string;
+  mime: string;
+  size: number;
+  status: DocumentReview["status"];
+  note: string | null;
+  createdAt: string;
+  url: string;
+}
+/** Lo que ve un estudiante autorizado. */
+export type SharedDocument = Pick<MentorDocument, "id" | "kind" | "title" | "url">;
+
 export const mentorSchema = z.object({
   id: z.string(),
   displayName: z.string().min(2).max(100),
@@ -190,21 +258,28 @@ export const mentorSchema = z.object({
   helpsWith: z.array(z.string().max(60)).max(10),
   schedule: z.string().max(200).nullable(),
   languages: z.array(z.string().max(30)).max(5),
+  details: mentorDetailsSchema,
   status: z.enum(["pendiente", "aprobado", "pausado", "suspendido"]),
   /** Lo marca administración: aparece primero y en el inicio. */
   featured: z.boolean(),
   /** Solo presente si el solicitante puede contactar (autenticado y con consentimiento). */
   whatsappUrl: z.string().nullable(),
   contactBlockedReason: z.string().nullable(),
+  /** Moderación comprobó una constancia o un título. */
+  verifiedStudies: z.boolean(),
 });
-export type Mentor = z.infer<typeof mentorSchema>;
+export type Mentor = z.infer<typeof mentorSchema> & {
+  /** Documentos que quien mira puede abrir. */
+  documents: SharedDocument[];
+};
 
 export const mentorInputSchema = mentorSchema
-  .omit({ id: true, status: true, featured: true, photoUrl: true, whatsappUrl: true, contactBlockedReason: true })
+  .omit({ id: true, status: true, featured: true, photoUrl: true, whatsappUrl: true, contactBlockedReason: true, verifiedStudies: true, details: true })
   .extend({
     whatsappNumber: z.string().regex(/^\+?\d{9,15}$/, "Número inválido"),
     situation: mentorSituationSchema,
     birthYear: z.number().int().min(1950).max(2100),
+    details: mentorDetailsSchema.default(EMPTY_MENTOR_DETAILS),
   });
 export type MentorInput = z.infer<typeof mentorInputSchema>;
 
@@ -218,6 +293,7 @@ export const mentorFeaturedSchema = z.object({ featured: z.boolean() });
 
 /** Datos que solo ven el propio mentor y la moderación. */
 export interface MentorPrivate {
+  files: MentorDocument[];
   reviewNote: string | null;
   views: number;
   contacts: number;

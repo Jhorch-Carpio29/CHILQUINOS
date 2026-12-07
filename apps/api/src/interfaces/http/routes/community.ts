@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { mentorFeaturedSchema, mentorInputSchema, mentorModerationSchema, profileInputSchema, reportInputSchema } from "@chaski/contracts";
+import { documentInputSchema, documentReviewSchema, mentorFeaturedSchema, mentorInputSchema, mentorModerationSchema, profileInputSchema, reportInputSchema } from "@chaski/contracts";
 import { z } from "zod";
 import { DomainError, tooMany } from "../../../domain/errors";
 import { currentUser, need, type Env } from "../context";
+import { documentLimit, sendFile } from "../files";
 
 /** Perfil, ruta, seguimiento, avisos, mentores y moderación. */
 export const community = new Hono<Env>();
@@ -66,6 +67,34 @@ community.put("/me/mentor", need("mentor:apply"), zValidator("json", mentorInput
 community.put("/me/mentor/paused", zValidator("json", z.object({ paused: z.boolean() })), async (c) =>
   c.json(await c.get("s").mentors.setPaused(currentUser(c).id, c.req.valid("json").paused)),
 );
+/* ── Documentos del mentor ── */
+community.post("/me/mentor/documents", need("mentor:apply"), documentLimit, async (c) => {
+  const user = currentUser(c);
+  if (!(await c.get("s").limiter.hit(`document:${user.id}`, 12, 3600))) throw tooMany("Demasiados archivos, espera un momento");
+  const input = documentInputSchema.safeParse({ kind: c.req.query("kind"), title: c.req.query("title"), shared: c.req.query("shared") === "true" });
+  if (!input.success) throw new DomainError("INVALID", "Indica el tipo y un nombre para el documento", 400);
+  await c.get("s").documents.add(user.id, new Uint8Array(await c.req.arrayBuffer()), input.data);
+  return c.json(await c.get("s").mentors.mine(user.id), 201);
+});
+community.put("/me/mentor/documents/:id", zValidator("json", z.object({ shared: z.boolean() })), async (c) => {
+  const user = currentUser(c);
+  await c.get("s").documents.setShared(user.id, p(c.req.param("id")), c.req.valid("json").shared);
+  return c.json(await c.get("s").mentors.mine(user.id));
+});
+community.delete("/me/mentor/documents/:id", async (c) => {
+  const user = currentUser(c);
+  await c.get("s").documents.remove(user.id, p(c.req.param("id")));
+  return c.json(await c.get("s").mentors.mine(user.id));
+});
+community.put("/admin/mentor-documents/:id", need("mentor:moderate"), zValidator("json", documentReviewSchema), async (c) => {
+  await c.get("s").documents.review(currentUser(c).id, p(c.req.param("id")), c.req.valid("json"));
+  return c.json({ ok: true });
+});
+// Nunca en cachés compartidas: son datos personales.
+community.get("/files/mentor-docs/:id", async (c) =>
+  sendFile(await c.get("s").documents.read(p(c.req.param("id")), c.get("user")), "private, no-store"),
+);
+
 community.post("/reports", need("report:create"), zValidator("json", reportInputSchema), async (c) => {
   const user = currentUser(c);
   if (!(await c.get("s").limiter.hit(`report:${user.id}`, 5, 3600))) throw tooMany("Demasiados reportes, espera un momento");

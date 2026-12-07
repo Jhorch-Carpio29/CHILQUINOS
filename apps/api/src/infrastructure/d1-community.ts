@@ -1,4 +1,5 @@
-import type { Notification, Profile, Report } from "@chaski/contracts";
+import { EMPTY_MENTOR_DETAILS, type MentorDocument, type Notification, type Profile, type Report } from "@chaski/contracts";
+import { documentUrl, type DocumentRecord, type DocumentRepository } from "../application/use-cases/mentor-documents";
 import type { DueFollow, FollowRepository } from "../application/use-cases/follows";
 import type { MentorRecord, MentorRepository, MentorStatus } from "../application/use-cases/mentors";
 import type { ProfileRepository } from "../application/use-cases/profile";
@@ -188,9 +189,34 @@ interface MentorRow {
   review_note: string | null;
   views: number;
   contacts: number;
+  details: string | null;
 }
 
-const mapMentor = (r: MentorRow): MentorRecord => ({
+interface DocumentRow {
+  id: string;
+  mentor_id: string;
+  kind: DocumentRecord["kind"];
+  title: string;
+  file_key: string;
+  mime: string;
+  size: number;
+  shared: number;
+  status: DocumentRecord["status"];
+  note: string | null;
+  created_at: string;
+}
+
+const mapDocument = (r: DocumentRow): DocumentRecord => ({
+  id: r.id, mentorId: r.mentor_id, key: r.file_key, kind: r.kind, title: r.title, mime: r.mime, size: r.size,
+  shared: !!r.shared, status: r.status, note: r.note, createdAt: r.created_at,
+});
+
+/** Quita la clave de almacenamiento: fuera solo se usa la ruta del API. */
+const toDocument = ({ key: _key, mentorId: _mentor, ...d }: DocumentRecord): MentorDocument => ({ ...d, url: documentUrl(d.id) });
+
+const mapMentor = (r: MentorRow, files: MentorDocument[]): MentorRecord => ({
+  details: { ...EMPTY_MENTOR_DETAILS, ...(r.details ? JSON.parse(r.details) : {}) },
+  files,
   id: r.id,
   userId: r.user_id,
   displayName: r.display_name,
@@ -221,37 +247,48 @@ const MENTOR_SELECT =
 export class D1MentorRepository implements MentorRepository {
   constructor(private readonly db: D1Database) {}
 
+  /** Añade a cada mentor sus documentos con una sola consulta. */
+  private async withFiles(rows: MentorRow[]) {
+    if (!rows.length) return [];
+    const { results } = await this.db
+      .prepare("SELECT * FROM mentor_documents WHERE mentor_id IN (SELECT value FROM json_each(?)) ORDER BY created_at")
+      .bind(JSON.stringify(rows.map((r) => r.id)))
+      .all<DocumentRow>();
+    const docs = results.map(mapDocument);
+    return rows.map((r) => mapMentor(r, docs.filter((d) => d.mentorId === r.id).map(toDocument)));
+  }
+
   async listByStatus(status: MentorStatus | null) {
     const stmt = status
       ? this.db.prepare(`${MENTOR_SELECT} WHERE m.status = ? ORDER BY m.featured DESC, m.display_name LIMIT 200`).bind(status)
       : this.db.prepare(`${MENTOR_SELECT} ORDER BY m.status = 'pendiente' DESC, m.display_name LIMIT 200`);
-    return (await stmt.all<MentorRow>()).results.map(mapMentor);
+    return this.withFiles((await stmt.all<MentorRow>()).results);
   }
 
   async get(id: string) {
     const r = await this.db.prepare(`${MENTOR_SELECT} WHERE m.id = ?`).bind(id).first<MentorRow>();
-    return r ? mapMentor(r) : null;
+    return r ? (await this.withFiles([r]))[0]! : null;
   }
 
   async getByUser(userId: string) {
     const r = await this.db.prepare(`${MENTOR_SELECT} WHERE m.user_id = ?`).bind(userId).first<MentorRow>();
-    return r ? mapMentor(r) : null;
+    return r ? (await this.withFiles([r]))[0]! : null;
   }
 
   async upsert(m: MentorRecord) {
     await this.db
       .prepare(
-        `INSERT INTO mentors (id, user_id, display_name, high_school, graduation_year, career, institution, city, story, real_costs, helps_with, schedule, languages, whatsapp_number, status, situation)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        `INSERT INTO mentors (id, user_id, display_name, high_school, graduation_year, career, institution, city, story, real_costs, helps_with, schedule, languages, whatsapp_number, status, situation, details)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(user_id) DO UPDATE SET display_name=excluded.display_name,
            high_school=excluded.high_school, graduation_year=excluded.graduation_year, career=excluded.career,
            institution=excluded.institution, city=excluded.city, story=excluded.story, real_costs=excluded.real_costs,
            helps_with=excluded.helps_with, schedule=excluded.schedule, languages=excluded.languages,
-           whatsapp_number=excluded.whatsapp_number, status=excluded.status, situation=excluded.situation, review_note=NULL`,
+           whatsapp_number=excluded.whatsapp_number, status=excluded.status, situation=excluded.situation, details=excluded.details, review_note=NULL`,
       )
       .bind(
         m.id, m.userId, m.displayName, m.highSchool, m.graduationYear, m.career, m.institution, m.city, m.story,
-        m.realCosts, JSON.stringify(m.helpsWith), m.schedule, JSON.stringify(m.languages), m.whatsappNumber, m.status, m.situation,
+        m.realCosts, JSON.stringify(m.helpsWith), m.schedule, JSON.stringify(m.languages), m.whatsappNumber, m.status, m.situation, JSON.stringify(m.details),
       )
       .run();
   }
@@ -298,5 +335,38 @@ export class D1MentorRepository implements MentorRepository {
 
   async closeReport(id: string) {
     await this.db.prepare("UPDATE reports SET status = 'cerrado' WHERE id = ?").bind(id).run();
+  }
+}
+
+export class D1DocumentRepository implements DocumentRepository {
+  constructor(private readonly db: D1Database) {}
+
+  async list(mentorId: string) {
+    const { results } = await this.db.prepare("SELECT * FROM mentor_documents WHERE mentor_id = ? ORDER BY created_at").bind(mentorId).all<DocumentRow>();
+    return results.map(mapDocument);
+  }
+
+  async get(id: string) {
+    const r = await this.db.prepare("SELECT * FROM mentor_documents WHERE id = ?").bind(id).first<DocumentRow>();
+    return r ? mapDocument(r) : null;
+  }
+
+  async add(d: DocumentRecord) {
+    await this.db
+      .prepare("INSERT INTO mentor_documents (id, mentor_id, kind, title, file_key, mime, size, shared, status, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(d.id, d.mentorId, d.kind, d.title, d.key, d.mime, d.size, Number(d.shared), d.status, d.note, d.createdAt)
+      .run();
+  }
+
+  async remove(id: string) {
+    await this.db.prepare("DELETE FROM mentor_documents WHERE id = ?").bind(id).run();
+  }
+
+  async setShared(id: string, shared: boolean) {
+    await this.db.prepare("UPDATE mentor_documents SET shared = ? WHERE id = ?").bind(Number(shared), id).run();
+  }
+
+  async setReview(id: string, status: DocumentRecord["status"], note: string | null) {
+    await this.db.prepare("UPDATE mentor_documents SET status = ?, note = ? WHERE id = ?").bind(status, note, id).run();
   }
 }

@@ -2,6 +2,8 @@ import type {
   AuditEntry,
   Account,
   AccountInput,
+  DocumentInput,
+  DocumentReview,
   AdminUser,
   ChatResponse,
   Institution,
@@ -27,6 +29,7 @@ import type {
   SessionResponse,
   User,
 } from "@chaski/contracts";
+import { toFittedJpeg } from "../features/account/resizeImage";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -93,6 +96,16 @@ export const api = {
   moderateMentor: ({ id, status, note }: { id: string; status: "aprobado" | "pendiente" | "suspendido"; note?: string }) =>
     send<{ ok: true }>("PUT", `/admin/mentors/${id}/status`, { status, note }),
   featureMentor: ({ id, featured }: { id: string; featured: boolean }) => send<{ ok: true }>("PUT", `/admin/mentors/${id}/featured`, { featured }),
+  uploadDocument: async ({ file, kind, title, shared }: DocumentInput & { file: File }) => {
+    // Las fotos se achican antes de subir; los PDF van tal cual.
+    const body: Blob = file.type.startsWith("image/") ? await toFittedJpeg(file, 1800) : file;
+    return request<{ mentor: MyMentor }>(`/me/mentor/documents${qs({ kind, title, shared })}`, {
+      method: "POST", body, headers: { "Content-Type": body.type || "application/pdf" },
+    });
+  },
+  shareDocument: ({ id, shared }: { id: string; shared: boolean }) => send<{ mentor: MyMentor }>("PUT", `/me/mentor/documents/${id}`, { shared }),
+  removeDocument: (id: string) => send<{ mentor: MyMentor }>("DELETE", `/me/mentor/documents/${id}`),
+  reviewDocument: ({ id, ...review }: DocumentReview & { id: string }) => send<{ ok: true }>("PUT", `/admin/mentor-documents/${id}`, review),
   contactMentor: (id: string) => send<{ ok: true }>("POST", `/mentors/${id}/contact`),
   closeReport: (id: string) => send<{ ok: true }>("POST", `/admin/reports/${id}/close`),
 

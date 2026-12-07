@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_MENTOR_DETAILS } from "@chaski/contracts";
 import type { Opportunity, Profile } from "@chaski/contracts";
 import { buildRoute } from "../src/domain/route";
 import { contactBlockedReason } from "../src/domain/consent";
@@ -75,7 +76,7 @@ describe("contacto de mentores", () => {
   const record: MentorRecord = {
     id: "m1", userId: "owner", displayName: "Rosa", photoUrl: null, highSchool: null, graduationYear: null, situation: "egresado", career: "Enfermería",
     institution: "UNSCH", city: "Ayacucho", story: "", realCosts: null, helpsWith: [], schedule: null, languages: [],
-    whatsappNumber: "+51 999999999", status: "aprobado", featured: false, reviewNote: null, views: 0, contacts: 0,
+    whatsappNumber: "+51 999999999", status: "aprobado", featured: false, reviewNote: null, views: 0, contacts: 0, files: [], details: EMPTY_MENTOR_DETAILS,
   };
   const viewer: UserRecord = { id: "v", email: "v@x.pe", name: null, roles: ["joven"], createdAt: "" };
   const make = (p: Profile | null, m: MentorRecord = record) =>

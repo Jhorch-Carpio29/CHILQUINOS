@@ -9,6 +9,7 @@
 | `covers.test.ts` | Afiches |
 | `turnstile.test.ts` | Verificación antirrobots |
 | `content.test.ts` | Comunicados: audiencia, visibilidad y registro |
+| `documents.test.ts` | Documentos: tipo real, límites, constancia privada, quién puede abrirlos y sello de estudios |
 | `mentors.test.ts` | Visitas y contactos, datos privados, observaciones, destacados y fotos por lugar |
 
 Además: `npm run typecheck` y `npm run build`.

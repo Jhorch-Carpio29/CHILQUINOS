@@ -13,7 +13,8 @@ import { ChatService } from "./application/use-cases/chat";
 import { FollowService, type NotifyMessage } from "./application/use-cases/follows";
 import { MentorService } from "./application/use-cases/mentors";
 import { ProfileService } from "./application/use-cases/profile";
-import { D1FollowRepository, D1MentorRepository, D1ProfileRepository } from "./infrastructure/d1-community";
+import { MentorDocumentService } from "./application/use-cases/mentor-documents";
+import { D1DocumentRepository, D1FollowRepository, D1MentorRepository, D1ProfileRepository } from "./infrastructure/d1-community";
 import {
   D1AuditLog,
   D1CatalogRepository,
@@ -101,6 +102,7 @@ function compose(env: Bindings): Services {
     profiles: new ProfileService(profileRepo, catalog, mailer, clock, webHasher, env.APP_ORIGIN),
     follows: new FollowService(new D1FollowRepository(env.DB), env.NOTIFY, mailer, clock, webHasher, env.APP_ORIGIN),
     mentors: new MentorService(new D1MentorRepository(env.DB), profileRepo, users, clock, webHasher, audit, mailer, env.APP_ORIGIN),
+    documents: new MentorDocumentService(new D1DocumentRepository(env.DB), new D1MentorRepository(env.DB), profileRepo, files, clock, webHasher, audit),
     chat: new ChatService(catalogRepo, new WorkersAi(env.AI, env.AI_GATEWAY), clock),
   };
 }

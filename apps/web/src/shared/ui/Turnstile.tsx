@@ -27,7 +27,7 @@ function load() {
  * Verificación "no soy un robot" de Cloudflare. Cada token sirve una sola vez:
  * para pedir otro, vuelve a montar el componente cambiando su `key`.
  */
-export function Turnstile({ siteKey, action, onToken, onFail }: { siteKey: string; action: "login" | "codigo"; onToken: (token: string) => void; onFail: () => void }) {
+export function Turnstile({ siteKey, action, onToken, onFail }: { siteKey: string; action: "login" | "codigo"; onToken: (token: string) => void; onFail: (code: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onToken, onFail });
   handlers.current = { onToken, onFail };
@@ -47,10 +47,16 @@ export function Turnstile({ siteKey, action, onToken, onFail }: { siteKey: strin
           theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
           callback: (token: string) => handlers.current.onToken(token),
           "expired-callback": () => handlers.current.onToken(""),
-          "error-callback": () => handlers.current.onFail(),
+          "timeout-callback": () => handlers.current.onToken(""),
+          // Devolver true indica que el error ya se muestra en la página; el widget sigue reintentando solo.
+          "error-callback": (code: string) => {
+            handlers.current.onFail(String(code));
+            return true;
+          },
+          "unsupported-callback": () => handlers.current.onFail("navegador"),
         });
       },
-      () => handlers.current.onFail(),
+      () => handlers.current.onFail("sin-conexion"),
     );
     return () => {
       gone = true;

@@ -10,6 +10,8 @@ import { StatCard } from "../../shared/ui/StatCard";
 import { useFeedback } from "../../shared/ui/feedback";
 import { SITUATION_LABEL } from "../mentors/situation";
 import { downloadCsv } from "./csv";
+import { DocumentReviewList } from "./DocumentReviewList";
+import { Achievements, Experiences } from "../mentors/Trajectory";
 
 type Filter = Mentor["status"] | "todos";
 const FILTERS: [Filter, string][] = [["todos", "Todos"], ["pendiente", "Por revisar"], ["aprobado", "Publicados"], ["pausado", "Pausados"], ["suspendido", "Suspendidos"]];
@@ -43,6 +45,8 @@ function MentorRow({ m, reports, actions }: { m: AdminMentor; reports: Report[];
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState("");
   const status = STATUS[m.status];
+  const toCheck = m.files.filter((f) => f.status === "pendiente").length;
+  const d = m.details;
   const busy = actions.moderate.isPending || actions.feature.isPending;
 
   const suspend = async () => {
@@ -60,6 +64,7 @@ function MentorRow({ m, reports, actions }: { m: AdminMentor; reports: Report[];
             {m.displayName}
             <span className={`rounded-full px-2.5 py-0.5 text-xs ${status.tone}`}>{status.label}</span>
             {m.featured && <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2 py-0.5 text-xs text-amber-950"><Icon name="star" className="h-3 w-3" /> Destacado</span>}
+            {toCheck > 0 && <span className="rounded-full bg-violet-600 px-2 py-0.5 text-xs text-white">{toCheck} {toCheck === 1 ? "documento" : "documentos"} por verificar</span>}
             {reports.length > 0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{reports.length} {reports.length === 1 ? "reporte" : "reportes"}</span>}
           </p>
           <p className="truncate text-sm text-stone-600">{m.career} · {m.institution} · {m.city}</p>
@@ -87,10 +92,22 @@ function MentorRow({ m, reports, actions }: { m: AdminMentor; reports: Report[];
               ["Colegio", m.highSchool || "—"],
               ["Idiomas", m.languages.join(", ") || "—"],
               ["Ayuda con", m.helpsWith.join(", ") || "—"],
+              ["Ciclo o año", d.cycle || "—"],
+              ["Ingreso", [d.admissionYear, d.admissionMode].filter(Boolean).join(" · ") || "—"],
+              ["Becas", d.scholarships || "—"],
+              ["Habilidades", d.skills.join(", ") || "—"],
+              ["LinkedIn", d.linkedin || "—"],
+              ["Portafolio", d.portfolio || "—"],
             ] as const).map(([k, v]) => <div key={k}><dt className="text-stone-500">{k}</dt><dd className="font-semibold break-words">{v}</dd></div>)}
           </dl>
           <div><p className="text-stone-500">Historia</p><p className="whitespace-pre-line">{m.story}</p></div>
           {m.realCosts && <div><p className="text-stone-500">Costos</p><p className="whitespace-pre-line">{m.realCosts}</p></div>}
+          {([["Presentación", d.headline], ["Por qué es mentor", d.motivation], ["Consejo", d.advice]] as const)
+            .filter(([, v]) => v)
+            .map(([k, v]) => <div key={k}><p className="text-stone-500">{k}</p><p className="whitespace-pre-line">{v}</p></div>)}
+          {d.experiences.length > 0 && <div><p className="mb-2 text-stone-500">Experiencia</p><Experiences items={d.experiences} /></div>}
+          {d.achievements.length > 0 && <div><p className="mb-2 text-stone-500">Logros</p><Achievements items={d.achievements} /></div>}
+          <DocumentReviewList files={m.files} />
           {m.reviewNote && <p className="rounded-xl bg-amber-50 p-3"><strong>Observación enviada:</strong> {m.reviewNote}</p>}
 
           {asking ? (
@@ -146,10 +163,11 @@ export function MentorsAdmin() {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard tone="verde" icon="users" value={count("aprobado")} label="Publicados" />
         <StatCard tone="naranja" icon="shield" value={count("pendiente")} label="Por revisar" />
         <StatCard tone="azul" icon="chat" value={all.reduce((n, m) => n + m.contacts, 0)} label="Contactos logrados" />
+        <StatCard tone="azul" icon="book" value={all.reduce((n, m) => n + m.files.filter((f) => f.status === "pendiente").length, 0)} label="Documentos por verificar" />
         <StatCard tone="rosa" icon="flag" value={reports.length} label="Reportes abiertos" />
       </div>
 

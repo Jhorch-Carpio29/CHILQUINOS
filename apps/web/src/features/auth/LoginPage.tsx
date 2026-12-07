@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
@@ -42,6 +42,16 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
+  /** Código de fallo de la verificación, o "lenta" si tarda demasiado. */
+  const [issue, setIssue] = useState("");
+
+  // Un fallo anterior no se arrastra, y si en 20 s no hay respuesta se ofrece ayuda.
+  useEffect(() => {
+    setIssue("");
+    if (token || asking) return;
+    const timer = setTimeout(() => setIssue((current) => current || "lenta"), 20_000);
+    return () => clearTimeout(timer);
+  }, [token, asking, attempt, mode]);
 
   const home = mode === "crear" && kind === "mentor" ? "/ser-mentor" : "/inicio";
   // Quien ya tiene la sesión abierta entra directo (salvo que venga a cambiar su contraseña).
@@ -170,8 +180,22 @@ export function LoginPage() {
                   siteKey={siteKey}
                   action={mode === "entrar" ? "login" : "codigo"}
                   onToken={setToken}
-                  onFail={() => setError("No cargó la verificación de seguridad. Revisa tu internet y recarga la página.")}
+                  onFail={setIssue}
                 />
+              )}
+              {siteKey && issue && !token && (
+                <div role="status" className="rounded-xl bg-amber-50 p-3 text-sm">
+                  <p className="font-semibold">La verificación de seguridad no está respondiendo.</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    <li>Presiona "Reintentar".</li>
+                    <li>Si sigue igual, prueba en una ventana de incógnito, en otro navegador o con tu celular.</li>
+                    <li>Los antivirus, bloqueadores o una VPN pueden impedirla.</li>
+                  </ul>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" className="btn-ghost" onClick={() => setAttempt((n) => n + 1)}>Reintentar</button>
+                    {issue !== "lenta" && <span className="text-xs">Código: {issue}</span>}
+                  </div>
+                </div>
               )}
             </>
           ) : (
