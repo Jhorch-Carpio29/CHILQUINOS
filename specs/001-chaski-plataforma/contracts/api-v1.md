@@ -62,3 +62,15 @@ Compatibilidad: cambios incompatibles requieren `/v2`. Todo cambio de ruta actua
 | `PUT /v1/admin/users/{id}/blocked` | `users:manage` | Suspende o reactiva; suspender cierra sus sesiones |
 | `GET /v1/site/photos`, `GET /v1/files/site/{id}/{archivo}` | público | Fotos de portada |
 | `POST /v1/admin/site/photos?caption=`, `DELETE /v1/admin/site/photos/{id}` | `users:manage` | Hasta 8 fotos de 2 MB |
+
+## Antirrobots, tipo de cuenta y orden de la portada
+
+| Ruta | Acceso | Qué hace |
+|---|---|---|
+| `GET /v1/auth/config` | público | Clave pública de Turnstile |
+| `PUT /v1/admin/site/order` | `users:manage` | Orden de las fotos del carrusel (`{ ids }`) |
+| `PUT /v1/admin/site/photos/{id}` | `users:manage` | Cambia el texto de una foto (`{ caption }`) |
+
+- `POST /v1/auth/request-otp` y `POST /v1/auth/login` exigen la cabecera `cf-turnstile-response`; sin una comprobación válida responden `403 BOT_CHECK`.
+- `POST /v1/auth/register` acepta `as: "joven" | "mentor"`.
+- `PUT /v1/me/mentor` pide `situation` y `birthYear`; no depende del perfil de estudiante.

@@ -93,3 +93,8 @@ export interface AuditReader {
 export interface StatsReader {
   overview(now: Date): Promise<Stats>;
 }
+
+export interface BotVerifier {
+  /** Lanza un error si el token no demuestra que detrás hay una persona. */
+  verify(token: string | undefined, action: "login" | "codigo", ip: string | undefined): Promise<void>;
+}

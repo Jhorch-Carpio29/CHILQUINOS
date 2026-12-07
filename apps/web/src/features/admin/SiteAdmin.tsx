@@ -1,60 +1,100 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SitePhoto } from "@chaski/contracts";
 import { api } from "../../api/client";
+import { Carousel } from "../../shared/ui/Carousel";
 import { Icon } from "../../shared/ui/Icon";
 import { useFeedback } from "../../shared/ui/feedback";
-import { toFittedJpeg } from "../account/resizeImage";
+import { useUploadPhotos } from "./useUploadPhotos";
 
 const MAX = 8;
 
-export function SiteAdmin() {
+function PhotoRow({ photo, position, total, onMove }: { photo: SitePhoto; position: number; total: number; onMove: (step: number) => void }) {
   const qc = useQueryClient();
   const { toast, confirm } = useFeedback();
-  const photos = useQuery({ queryKey: ["site-photos"], queryFn: api.sitePhotos });
-  const [caption, setCaption] = useState("");
-  const picker = useRef<HTMLInputElement>(null);
+  const [caption, setCaption] = useState(photo.caption ?? "");
   const refresh = () => qc.invalidateQueries({ queryKey: ["site-photos"] });
   const onError = (e: Error) => toast(e.message, "error");
-
-  const add = useMutation({
-    mutationFn: async (file: File) => api.addSitePhoto(await toFittedJpeg(file, 1600), caption),
-    onSuccess: () => { toast("Foto publicada en el inicio."); setCaption(""); refresh(); },
-    onError,
-  });
+  const save = useMutation({ mutationFn: api.captionSitePhoto, onSuccess: () => { toast("Texto guardado."); refresh(); }, onError });
   const remove = useMutation({ mutationFn: api.removeSitePhoto, onSuccess: () => { toast("Foto retirada."); refresh(); }, onError });
-  const ask = async (id: string) => {
-    if (await confirm({ title: "¿Quitar esta foto?", text: "Dejará de verse en la página de inicio.", action: "Quitar", danger: true })) remove.mutate(id);
+  const ask = async () => {
+    if (await confirm({ title: "¿Quitar esta foto?", text: "Dejará de verse en la página de inicio.", action: "Quitar", danger: true })) remove.mutate(photo.id);
   };
 
-  const count = photos.data?.items.length ?? 0;
+  return (
+    <li className="card flex flex-wrap items-center gap-3">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-clay-soft text-sm font-bold text-clay">{position + 1}</span>
+      <img src={photo.url} alt="" className="h-20 w-32 rounded-xl object-cover" />
+      <form className="flex min-w-48 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate({ id: photo.id, caption: caption || null }); }}>
+        <input className="input mt-0" aria-label={`Texto de la foto ${position + 1}`} maxLength={120} placeholder="Texto: Plaza de Chilcas" value={caption} onChange={(e) => setCaption(e.target.value)} />
+        {caption !== (photo.caption ?? "") && <button className="btn" disabled={save.isPending}>Guardar</button>}
+      </form>
+      <div className="flex gap-1">
+        <button className="btn-ghost px-3" aria-label="Mostrar antes" disabled={position === 0} onClick={() => onMove(-1)}>↑</button>
+        <button className="btn-ghost px-3" aria-label="Mostrar después" disabled={position === total - 1} onClick={() => onMove(1)}>↓</button>
+        <button className="btn-ghost text-red-700" onClick={() => void ask()}>Quitar</button>
+      </div>
+    </li>
+  );
+}
+
+export function SiteAdmin() {
+  const qc = useQueryClient();
+  const { toast } = useFeedback();
+  const photos = useQuery({ queryKey: ["site-photos"], queryFn: api.sitePhotos });
+  const upload = useUploadPhotos();
+  const reorder = useMutation({
+    mutationFn: api.orderSitePhotos,
+    onSuccess: (data) => qc.setQueryData(["site-photos"], data),
+    onError: (e: Error) => toast(e.message, "error"),
+  });
+  const [over, setOver] = useState(false);
+  const items = photos.data?.items ?? [];
+  const free = MAX - items.length;
+
+  const add = (list: FileList | null) => {
+    const files = [...(list ?? [])].filter((f) => f.type.startsWith("image/"));
+    if (!files.length) return;
+    if (files.length > free) toast(`Solo caben ${free} foto(s) más.`, "error");
+    if (free > 0) upload.mutate(files.slice(0, free));
+  };
+  const move = (from: number, step: number) => {
+    const ids = items.map((p) => p.id);
+    [ids[from], ids[from + step]] = [ids[from + step]!, ids[from]!];
+    reorder.mutate(ids);
+  };
+
   return (
     <div className="space-y-6">
-      <section className="card space-y-4">
-        <p className="text-sm text-stone-600">
-          Estas fotos aparecen como portada de la página de inicio. Usa fotos <strong>horizontales</strong> de Chilcas tomadas por ti
-          o con permiso de quien las tomó. Si salen personas, pídeles permiso antes. Mientras no haya fotos se muestra un dibujo.
-        </p>
-        <label className="label">Texto de la foto (opcional)
-          <input className="input" maxLength={120} placeholder="Plaza de Chilcas" value={caption} onChange={(e) => setCaption(e.target.value)} />
-        </label>
-        <button type="button" className="btn" disabled={add.isPending || count >= MAX} onClick={() => picker.current?.click()}>
-          <Icon name="camera" className="h-4 w-4" /> {add.isPending ? "Subiendo…" : "Subir foto"}
-        </button>
-        <span className="ml-3 text-sm text-stone-500">{count} de {MAX}</span>
-        <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) add.mutate(f); e.target.value = ""; }} />
-      </section>
+      <label
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
+        className={`flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed p-8 text-center transition ${over ? "border-clay bg-clay-soft" : "border-stone-300 hover:border-clay"}`}
+      >
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-clay text-white"><Icon name="camera" className="h-7 w-7" /></span>
+        <span className="text-lg font-bold">{upload.isPending ? "Subiendo…" : "Subir fotos reales"}</span>
+        <span className="text-sm text-stone-600">Toca aquí o arrastra las fotos. Puedes elegir varias a la vez. {items.length} de {MAX} usadas.</span>
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={upload.isPending || free <= 0} onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
+      </label>
+      <p className="text-sm text-stone-500">Usa fotos horizontales de Chilcas, tomadas por ti o con permiso de quien las tomó. Si salen personas, pídeles permiso.</p>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {photos.data?.items.map((p) => (
-          <figure key={p.id} className="card overflow-hidden p-0">
-            <img src={p.url} alt={p.caption ?? "Foto de portada"} className="h-44 w-full object-cover" />
-            <figcaption className="flex items-center justify-between gap-3 p-3 text-sm">
-              <span className="min-w-0 truncate">{p.caption ?? "Sin texto"}</span>
-              <button className="btn-ghost text-red-700" onClick={() => void ask(p.id)}>Quitar</button>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+      {items.length > 0 ? (
+        <>
+          <section>
+            <h2 className="mb-2 font-bold">Así se ve el carrusel</h2>
+            <div className="relative h-64 overflow-hidden rounded-3xl sm:h-80"><Carousel photos={items} controls="bottom-4" /></div>
+          </section>
+          <section>
+            <h2 className="mb-2 font-bold">Orden y textos</h2>
+            <ul className="space-y-3">
+              {items.map((p, i) => <PhotoRow key={p.id} photo={p} position={i} total={items.length} onMove={(step) => move(i, step)} />)}
+            </ul>
+          </section>
+        </>
+      ) : (
+        <p className="rounded-xl bg-amber-50 p-4 text-sm">Aún no hay fotos: en el inicio se muestra un paisaje dibujado.</p>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Avatar } from "../../shared/ui/Avatar";
 import { useFeedback } from "../../shared/ui/feedback";
+import { SITUATION_LABEL } from "../mentors/situation";
 
 export function MentorsAdmin() {
   const qc = useQueryClient();
@@ -46,7 +47,7 @@ export function MentorsAdmin() {
               {m.status !== "suspendido" && <button className="btn-ghost text-red-700" onClick={() => void suspend(m.id, m.displayName)}>Suspender</button>}
             </div>
           </div>
-          <p className="mt-1 text-sm text-stone-600">{m.career} · {m.institution} · {m.city} · WhatsApp {m.whatsappNumber}</p>
+          <p className="mt-1 text-sm text-stone-600">{m.situation ? `${SITUATION_LABEL[m.situation]} · ` : ""}{m.career} · {m.institution} · {m.city} · WhatsApp {m.whatsappNumber}</p>
           <p className="mt-2 whitespace-pre-line text-sm">{m.story}</p>
         </section>
       ))}

@@ -2,11 +2,19 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { PageHeader } from "../../shared/ui/PageHeader";
-import { SignInPrompt } from "../../shared/SignInPrompt";
+import { RoleGate } from "../../shared/RoleGate";
 import { useSession } from "../auth/useSession";
 
 export function NotificationsPage() {
-  const { user, loading } = useSession();
+  return (
+    <RoleGate role="joven" signIn="Ingresa para ver tus avisos." other="Los avisos de cierre son para cuentas de estudiante.">
+      <Notifications />
+    </RoleGate>
+  );
+}
+
+function Notifications() {
+  const { user } = useSession();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["notifications"], queryFn: api.notifications, enabled: !!user });
   const read = useMutation({ mutationFn: api.markRead, onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }) });
@@ -14,8 +22,6 @@ export function NotificationsPage() {
   const prefs = useQuery({ queryKey: ["preferences"], queryFn: api.preferences, enabled: !!user });
   const savePrefs = useMutation({ mutationFn: api.savePreferences, onSuccess: () => qc.invalidateQueries({ queryKey: ["preferences"] }) });
 
-  if (loading) return <p>Cargando…</p>;
-  if (!user) return <SignInPrompt text="Ingresa para ver tus avisos." />;
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Mis avisos" subtitle="Te avisamos 30, 7 y 1 día antes de que cierre lo que sigues." />

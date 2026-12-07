@@ -4,6 +4,7 @@ import { AuthService } from "./application/use-cases/auth";
 import { CatalogService } from "./application/use-cases/catalog";
 import { InstitutionService } from "./application/use-cases/institutions";
 import { SiteService } from "./application/use-cases/site";
+import { Turnstile } from "./infrastructure/turnstile";
 import { pbkdf2Passwords } from "./infrastructure/password";
 import { D1InstitutionRepository, D1SitePhotoRepository, D1StatsReader } from "./infrastructure/d1-panel";
 import { CoverService } from "./application/use-cases/covers";
@@ -41,6 +42,9 @@ export interface Bindings {
   MAIL_WEBHOOK_URL?: string;
   MAIL_WEBHOOK_SECRET?: string;
   ADMIN_EMAILS?: string;
+  TURNSTILE_SITEKEY?: string;
+  TURNSTILE_SECRET?: string;
+  TURNSTILE_HOSTNAMES?: string;
 }
 
 /** Raíz de composición: único lugar que conoce las implementaciones concretas. */
@@ -86,6 +90,12 @@ function compose(env: Bindings): Services {
     institutions: new InstitutionService(new D1InstitutionRepository(env.DB), webHasher, audit),
     stats: new D1StatsReader(env.DB),
     site: new SiteService(new D1SitePhotoRepository(env.DB), files, webHasher, audit),
+    bots: new Turnstile(
+      env.TURNSTILE_SECRET,
+      (env.TURNSTILE_HOSTNAMES ?? "").split(",").map((h) => h.trim()).filter(Boolean),
+      env.ENVIRONMENT === "production",
+    ),
+    turnstileSiteKey: env.TURNSTILE_SITEKEY ?? null,
     profiles: new ProfileService(profileRepo, catalog, mailer, clock, webHasher, env.APP_ORIGIN),
     follows: new FollowService(new D1FollowRepository(env.DB), env.NOTIFY, mailer, clock, webHasher, env.APP_ORIGIN),
     mentors: new MentorService(new D1MentorRepository(env.DB), profileRepo, users, clock, webHasher, audit),

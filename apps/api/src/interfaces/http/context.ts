@@ -9,7 +9,7 @@ import type { ProfileService } from "../../application/use-cases/profile";
 import type { CoverService } from "../../application/use-cases/covers";
 import type { InstitutionService } from "../../application/use-cases/institutions";
 import type { SiteService } from "../../application/use-cases/site";
-import type { AuditLog, AuditReader, RateLimiter, StatsReader, UserRecord, UserRepository } from "../../application/ports";
+import type { AuditLog, AuditReader, BotVerifier, RateLimiter, StatsReader, UserRecord, UserRepository } from "../../application/ports";
 import { forbidden, unauthorized } from "../../domain/errors";
 import { can, type Permission } from "../../domain/permissions";
 
@@ -21,6 +21,8 @@ export interface Services {
   institutions: InstitutionService;
   stats: StatsReader;
   site: SiteService;
+  bots: BotVerifier;
+  turnstileSiteKey: string | null;
   catalog: CatalogService;
   chat: ChatService;
   profiles: ProfileService;

@@ -54,6 +54,11 @@ export function createApp(build: (c: Context) => Services) {
 
   const v1 = new Hono<Env>();
 
+  /** Configuración pública que necesita la pantalla de ingreso. */
+  v1.get("/auth/config", (c) => c.json({ turnstileSiteKey: c.get("s").turnstileSiteKey }));
+  const human = (c: Context<Env>, action: "login" | "codigo") =>
+    c.get("s").bots.verify(c.req.header("cf-turnstile-response"), action, c.req.header("cf-connecting-ip"));
+
   v1.get("/health", (c) => c.json({ ok: true, service: "chaski-api" }));
 
   /* ── Auth ── */
@@ -61,6 +66,7 @@ export function createApp(build: (c: Context) => Services) {
     // Límite por origen: evita que alguien agote la cuota diaria de correos probando muchas direcciones.
     // Es amplio porque en un colegio muchas personas comparten la misma IP.
     const ip = c.req.header("cf-connecting-ip") ?? "local";
+    await human(c, "codigo");
     if (!(await c.get("s").limiter.hit(`otp-ip:${ip}`, 30, 3600))) throw tooMany("Demasiados códigos pedidos desde esta red");
     await c.get("s").auth.requestOtp(c.req.valid("json").email);
     return c.json({ ok: true });
@@ -78,6 +84,7 @@ export function createApp(build: (c: Context) => Services) {
   });
   v1.post("/auth/login", zValidator("json", loginSchema), async (c) => {
     const ip = c.req.header("cf-connecting-ip") ?? "local";
+    await human(c, "login");
     if (!(await c.get("s").limiter.hit(`login-ip:${ip}`, 60, 3600))) throw tooMany("Demasiados intentos desde esta red");
     const { email, password } = c.req.valid("json");
     const { token, user } = await c.get("s").auth.login(email, password);

@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Andes } from "../../shared/ui/Andes";
-import { Icon } from "../../shared/ui/Icon";
+import { Icon, type IconName } from "../../shared/ui/Icon";
+import { Turnstile } from "../../shared/ui/Turnstile";
 import { useSession } from "./useSession";
 
 export type LoginMode = "entrar" | "crear" | "recuperar";
+export type AccountKind = "joven" | "mentor";
 
 const COPY: Record<LoginMode, { title: string; subtitle: string; action: string }> = {
   entrar: { title: "Qué bueno verte", subtitle: "Entra con tu correo y tu contraseña.", action: "Ingresar" },
@@ -13,11 +16,18 @@ const COPY: Record<LoginMode, { title: string; subtitle: string; action: string 
   recuperar: { title: "Nueva contraseña", subtitle: "Para quien la olvidó o todavía no tiene. Te enviamos un código a tu correo.", action: "Enviarme el código" },
 };
 
+const KINDS: { value: AccountKind; title: string; text: string; icon: IconName }[] = [
+  { value: "joven", title: "Quiero estudiar", text: "Estoy en el colegio o ya lo terminé", icon: "book" },
+  { value: "mentor", title: "Quiero orientar", text: "Ya estudio una carrera o la terminé", icon: "users" },
+];
+
 export function LoginPage() {
   const nav = useNavigate();
-  const { modo } = useSearch({ from: "/ingresar" });
+  const { modo, como } = useSearch({ from: "/ingresar" });
   const mode: LoginMode = modo ?? "entrar";
+  const kind: AccountKind = como ?? "joven";
   const { user, refresh } = useSession();
+  const config = useQuery({ queryKey: ["auth-config"], queryFn: api.authConfig, staleTime: Infinity });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,20 +36,28 @@ export function LoginPage() {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [token, setToken] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
+  const home = mode === "crear" && kind === "mentor" ? "/ser-mentor" : "/inicio";
   // Quien ya tiene la sesión abierta entra directo (salvo que venga a cambiar su contraseña).
-  if (user && mode !== "recuperar") return <Navigate to="/inicio" />;
+  if (user && mode !== "recuperar") return <Navigate to={home} />;
 
-  const go = (next: LoginMode) => {
+  const siteKey = config.data?.turnstileSiteKey;
+  const check = !asking;
+  const waiting = check && (config.isLoading || (!!siteKey && !token));
+
+  const go = (next: LoginMode, as: AccountKind = kind) => {
     setAsking(false);
     setCode("");
     setError("");
-    void nav({ to: "/ingresar", search: next === "entrar" ? {} : { modo: next } });
+    setToken("");
+    void nav({ to: "/ingresar", search: next === "entrar" ? {} : { modo: next, ...(as === "mentor" ? { como: as } : {}) } });
   };
 
   const enter = async () => {
     await refresh();
-    await nav({ to: "/inicio" });
+    await nav({ to: home });
   };
 
   const submit = async (e: FormEvent) => {
@@ -48,25 +66,30 @@ export function LoginPage() {
     setError("");
     try {
       if (mode === "entrar") {
-        await api.login(email, password);
+        await api.login(email, password, token);
         await enter();
       } else if (!asking) {
-        await api.requestOtp(email);
+        await api.requestOtp(email, token);
         setAsking(true);
       } else {
-        await api.register({ email, code, password, name: mode === "crear" ? name : undefined });
+        await api.register({ email, code, password, ...(mode === "crear" ? { name, as: kind } : {}) });
         await enter();
       }
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setBusy(false);
+      // El token ya se gastó: se pide uno nuevo para el siguiente intento.
+      if (check) {
+        setToken("");
+        setAttempt((n) => n + 1);
+      }
     }
   };
 
   const copy = COPY[mode];
   return (
-    <div className="card mx-auto grid max-w-5xl overflow-hidden p-0 md:grid-cols-[5fr_6fr]">
+    <div className="card mx-auto grid max-w-5xl grid-cols-1 overflow-hidden p-0 md:grid-cols-[5fr_6fr]">
       <aside className="relative hidden min-h-[34rem] md:block">
         <Andes className="absolute inset-0 h-full w-full" />
         <div className="absolute inset-x-0 top-0 p-8 text-white">
@@ -79,7 +102,7 @@ export function LoginPage() {
         </div>
       </aside>
 
-      <div className="p-6 sm:p-10">
+      <div className="min-w-0 p-4 sm:p-10">
         {mode !== "recuperar" && (
           <div role="group" aria-label="Qué quieres hacer" className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-stone-100 p-1">
             {(["entrar", "crear"] as const).map((m) => (
@@ -96,9 +119,20 @@ export function LoginPage() {
           {!asking ? (
             <>
               {mode === "crear" && (
-                <label className="label">Nombre y apellido
-                  <input className="input" required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-                </label>
+                <>
+                  <div role="group" aria-label="Tipo de cuenta" className="grid grid-cols-2 gap-3">
+                    {KINDS.map((k) => (
+                      <button key={k.value} type="button" aria-pressed={kind === k.value} onClick={() => go("crear", k.value)} className={`cursor-pointer rounded-2xl border-2 p-3 text-left transition ${kind === k.value ? "border-clay bg-clay-soft" : "border-stone-200 hover:border-stone-300"}`}>
+                        <Icon name={k.icon} className={`h-6 w-6 ${kind === k.value ? "text-clay" : "text-stone-500"}`} />
+                        <span className="mt-1 block text-sm font-bold">{k.title}</span>
+                        <span className="block text-xs text-stone-600">{k.text}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <label className="label">Nombre y apellido
+                    <input className="input" required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                  </label>
+                </>
               )}
               <label className="label">Correo
                 <input className="input" type="email" required autoComplete="username" placeholder="tucorreo@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -121,6 +155,15 @@ export function LoginPage() {
                 </span>
                 {mode !== "entrar" && <span className="mt-1 block text-xs font-normal text-stone-500">Mínimo 8 caracteres.</span>}
               </label>
+              {siteKey && (
+                <Turnstile
+                  key={`${mode}-${attempt}`}
+                  siteKey={siteKey}
+                  action={mode === "entrar" ? "login" : "codigo"}
+                  onToken={setToken}
+                  onFail={() => setError("No cargó la verificación de seguridad. Revisa tu internet y recarga la página.")}
+                />
+              )}
             </>
           ) : (
             <label className="label">Código de 6 dígitos enviado a {email}
@@ -128,8 +171,8 @@ export function LoginPage() {
             </label>
           )}
           {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
-          <button className="btn w-full py-3" disabled={busy}>
-            {busy ? "Un momento…" : asking ? "Confirmar y entrar" : copy.action}
+          <button className="btn w-full py-3" disabled={busy || waiting}>
+            {busy ? "Un momento…" : waiting ? "Comprobando que eres una persona…" : asking ? "Confirmar y entrar" : copy.action}
           </button>
         </form>
 

@@ -147,6 +147,15 @@ describe("contraseña", () => {
     await expect(svc.login("nadie@mail.com", "chilcas2027")).rejects.toMatchObject({ status: 401 });
   });
 
+  it("quien se registra como mentor no queda como estudiante, y el tipo no cambia cuentas existentes", async () => {
+    const { svc, setDigits } = setup();
+    await svc.requestOtp(account.email);
+    expect((await svc.register({ ...account, as: "mentor" })).user.roles).toEqual(["mentor"]);
+    setDigits("222222");
+    await svc.requestOtp(account.email);
+    expect((await svc.register({ ...account, code: "222222", as: "joven" })).user.roles).toEqual(["mentor"]);
+  });
+
   it("no se puede poner contraseña sin el código del correo", async () => {
     const { svc } = setup(["boss@mail.com"]);
     await expect(svc.register({ ...account, email: "boss@mail.com" })).rejects.toMatchObject({ status: 401 });

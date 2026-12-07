@@ -60,7 +60,7 @@ export class AuthService {
   }
 
   /** Crea la cuenta o cambia la contraseña. Cierra las sesiones que hubiera. */
-  async register(input: { email: string; code: string; password: string; name?: string }) {
+  async register(input: { email: string; code: string; password: string; name?: string; as?: "joven" | "mentor" }) {
     const email = input.email.trim().toLowerCase();
     const { users, credentials, passwords, sessions } = this.deps;
     await this.consumeOtp(email, input.code);
@@ -71,7 +71,7 @@ export class AuthService {
       user = { ...user, name: input.name };
     }
     await sessions.deleteAll(user.id);
-    return this.openSession(user, email);
+    return this.openSession(user, email, input.as);
   }
 
   async login(rawEmail: string, password: string) {
@@ -107,10 +107,10 @@ export class AuthService {
     return (await this.deps.users.findByEmail(email)) ?? (await this.deps.users.create(email));
   }
 
-  private async openSession(found: UserRecord, email: string): Promise<{ token: string; user: UserRecord }> {
+  private async openSession(found: UserRecord, email: string, wanted?: "joven" | "mentor"): Promise<{ token: string; user: UserRecord }> {
     if (found.blocked) throw forbidden("Tu cuenta está suspendida. Escribe al administrador.");
     const { hasher, sessions, clock } = this.deps;
-    const user = await this.ensureRoles(found, email);
+    const user = await this.ensureRoles(found, email, wanted);
     const token = hasher.randomToken();
     await sessions.create(await hasher.sha256(token), user.id, plus(clock.now(), SESSION_TTL_DAYS * 86_400_000));
     return { token, user };
@@ -134,12 +134,12 @@ export class AuthService {
   }
 
   /**
-   * Los correos configurados son solo administradores. El resto empieza como estudiante,
+   * Los correos configurados son solo administradores. El resto empieza como estudiante o mentor, según elija,
    * y desde entonces mandan los roles que decida el admin (no se vuelven a agregar solos).
    */
-  private async ensureRoles(user: UserRecord, email: string): Promise<UserRecord> {
+  private async ensureRoles(user: UserRecord, email: string, wanted: "joven" | "mentor" = "joven"): Promise<UserRecord> {
     const isOwner = this.deps.adminEmails.includes(email);
-    const role: Role | null = isOwner ? (user.roles.includes("admin") ? null : "admin") : user.roles.length ? null : "joven";
+    const role: Role | null = isOwner ? (user.roles.includes("admin") ? null : "admin") : user.roles.length ? null : wanted;
     if (!role) return user;
     await this.deps.users.addRole(user.id, role);
     return { ...user, roles: [...new Set([...user.roles, role])] };

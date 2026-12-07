@@ -71,14 +71,24 @@ export class MentorService {
   }
 
   async saveMine(user: UserRecord, input: MentorInput) {
+    const { birthYear, ...data } = input;
     const profile = await this.profiles.get(user.id);
-    if (!profile || !isSurelyAdult(profile.birthYear, this.clock.now())) {
-      throw new DomainError("MENTOR_ADULT_ONLY", "Para ser mentor completa tu perfil y debes ser mayor de edad", 403);
+    // Quien ya declaró ser menor no puede cambiar su edad desde el formulario de mentor.
+    const declared = profile?.birthYear ?? birthYear;
+    if (!isSurelyAdult(declared, this.clock.now()) || !isSurelyAdult(birthYear, this.clock.now())) {
+      throw new DomainError("MENTOR_ADULT_ONLY", "Para ser mentor debes ser mayor de edad", 403);
+    }
+    if (profile?.birthYear == null) {
+      await this.profiles.save(user.id, {
+        schoolYear: null, interests: [], monthlyBudgetPen: null, wantsToLeave: null, guardianEmail: null, guardianConsentAt: null,
+        ...profile,
+        birthYear,
+      });
     }
     const current = await this.repo.getByUser(user.id);
     if (current?.status === "suspendido") throw new DomainError("MENTOR_SUSPENDED", "Tu perfil está suspendido", 403);
     // Todo cambio vuelve a revisión: nadie altera un perfil aprobado sin control.
-    const record: MentorRecord = { ...input, photoUrl: current?.photoUrl ?? null, id: current?.id ?? this.hasher.id(), userId: user.id, status: "pendiente" };
+    const record: MentorRecord = { ...data, photoUrl: current?.photoUrl ?? null, id: current?.id ?? this.hasher.id(), userId: user.id, status: "pendiente" };
     await this.repo.upsert(record);
     await this.users.addRole(user.id, "mentor");
     await this.audit.record({ actorId: user.id, action: current ? "update" : "apply", entity: "mentor", entityId: record.id });

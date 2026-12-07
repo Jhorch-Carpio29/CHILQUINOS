@@ -29,7 +29,7 @@ export function AdminPage() {
   const { seccion } = useSearch({ from: "/admin" });
   if (loading) return <Skeleton />;
   if (!user || !hasRole(...STAFF_ROLES)) {
-    return <div className="card mx-auto max-w-md text-center"><p>No tienes acceso al panel.</p><Link to="/ingresar" className="btn mt-3">Ingresar</Link></div>;
+    return <div className="card mx-auto max-w-md text-center"><p>{user ? "Tu cuenta no tiene acceso al panel." : "Ingresa con una cuenta de administración."}</p><Link to={user ? "/inicio" : "/ingresar"} className="btn mt-3">{user ? "Ir a mi espacio" : "Ingresar"}</Link></div>;
   }
   const visible = (Object.keys(TABS) as AdminTab[]).filter((id) => hasRole(...TABS[id].roles));
   const tab = seccion && visible.includes(seccion) ? seccion : visible[0]!;
@@ -46,6 +46,8 @@ export function AdminPage() {
               to="/admin"
               search={{ seccion: id }}
               aria-current={tab === id ? "page" : undefined}
+              // En el celular las pestañas se desplazan de lado: la activa debe quedar a la vista.
+              ref={tab === id ? (el: HTMLAnchorElement | null) => { if (el?.parentElement) el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft - 8; } : undefined}
               className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-gradient-to-r from-clay to-orange-600 text-white shadow-md" : "text-stone-600 hover:bg-stone-100 hover:text-ink"}`}
             >
               <Icon name={TABS[id].icon} className="h-4 w-4" /> {TABS[id].label}

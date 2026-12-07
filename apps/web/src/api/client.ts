@@ -54,7 +54,9 @@ const qs = (q: Record<string, unknown>) => {
 const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
-type MyMentor = MentorInput & { id: string; status: Mentor["status"]; photoUrl: string | null };
+const human = (token: string) => ({ "Content-Type": "application/json", "cf-turnstile-response": token });
+
+type MyMentor = Omit<MentorInput, "birthYear" | "situation"> & { situation: Mentor["situation"]; id: string; status: Mentor["status"]; photoUrl: string | null };
 type AdminMentor = MyMentor & { userId: string };
 
 export const api = {
@@ -89,10 +91,13 @@ export const api = {
   closeReport: (id: string) => send<{ ok: true }>("POST", `/admin/reports/${id}/close`),
 
   session: () => request<SessionResponse>("/auth/session"),
-  requestOtp: (email: string) => request<{ ok: true }>("/auth/request-otp", { method: "POST", body: JSON.stringify({ email }) }),
+  authConfig: () => request<{ turnstileSiteKey: string | null }>("/auth/config"),
+  requestOtp: (email: string, turnstile: string) =>
+    request<{ ok: true }>("/auth/request-otp", { method: "POST", body: JSON.stringify({ email }), headers: human(turnstile) }),
   verifyOtp: (email: string, code: string) =>
     request<{ user: User }>("/auth/verify-otp", { method: "POST", body: JSON.stringify({ email, code }) }),
-  login: (email: string, password: string) => send<{ user: User }>("POST", "/auth/login", { email, password }),
+  login: (email: string, password: string, turnstile: string) =>
+    request<{ user: User }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }), headers: human(turnstile) }),
   register: (b: RegisterInput) => send<{ user: User }>("POST", "/auth/register", b),
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
 
@@ -115,6 +120,8 @@ export const api = {
   sitePhotos: () => request<{ items: SitePhoto[] }>("/site/photos"),
   addSitePhoto: (image: Blob, caption: string) =>
     request<{ items: SitePhoto[] }>(`/admin/site/photos${qs({ caption })}`, { method: "POST", body: image, headers: { "Content-Type": "image/jpeg" } }),
+  captionSitePhoto: ({ id, caption }: { id: string; caption: string | null }) => send<{ items: SitePhoto[] }>("PUT", `/admin/site/photos/${id}`, { caption }),
+  orderSitePhotos: (ids: string[]) => send<{ items: SitePhoto[] }>("PUT", "/admin/site/order", { ids }),
   removeSitePhoto: (id: string) => send<void>("DELETE", `/admin/site/photos/${id}`),
 
   users: () => request<{ items: AdminUser[] }>("/admin/users"),

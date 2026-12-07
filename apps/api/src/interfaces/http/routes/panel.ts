@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { institutionInputSchema } from "@chaski/contracts";
+import { institutionInputSchema, photoCaptionSchema, photoOrderSchema } from "@chaski/contracts";
 import { z } from "zod";
 import { DomainError } from "../../../domain/errors";
 import { imageLimit, sendFile } from "../files";
@@ -33,6 +33,12 @@ panel.post("/admin/site/photos", need("users:manage"), imageLimit, async (c) => 
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   return c.json(await c.get("s").site.add(currentUser(c).id, bytes, c.req.query("caption") ?? null), 201);
 });
+panel.put("/admin/site/order", need("users:manage"), zValidator("json", photoOrderSchema), async (c) =>
+  c.json(await c.get("s").site.reorder(c.req.valid("json").ids)),
+);
+panel.put("/admin/site/photos/:id", need("users:manage"), zValidator("json", photoCaptionSchema), async (c) =>
+  c.json(await c.get("s").site.setCaption(currentUser(c).id, c.req.param("id") ?? "", c.req.valid("json").caption)),
+);
 panel.delete("/admin/site/photos/:id", need("users:manage"), async (c) => {
   await c.get("s").site.remove(currentUser(c).id, c.req.param("id") ?? "");
   return c.body(null, 204);

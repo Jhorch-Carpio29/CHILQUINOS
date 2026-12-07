@@ -16,43 +16,58 @@ interface Item { to: NavTarget; label: string; icon: IconName }
 
 export function Layout() {
   const { user, hasRole, onlyStaff, logout } = useSession();
+  const staff = hasRole(...STAFF_ROLES);
   const { account, displayName } = useAccount();
   const [open, setOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
+  /** Dentro de /admin la interfaz es otra: sin menú público, sin chat y sin pie. */
+  const adminMode = path.startsWith("/admin") && staff;
   useEffect(() => setOpen(false), [path]);
   const notes = useQuery({ queryKey: ["notifications"], queryFn: api.notifications, enabled: hasRole("joven") });
   const unread = notes.data?.items.filter((n) => !n.readAt).length ?? 0;
 
-  const manage = hasRole(...STAFF_ROLES) ? [{ to: "/admin", label: onlyStaff ? "Panel" : "Gestión", icon: "shield" } as const] : [];
-  const items: Item[] = [
-    ...(onlyStaff ? manage : user ? [{ to: "/inicio", label: "Mi espacio", icon: "home" } as const] : []),
-    { to: "/convocatorias", label: "Convocatorias", icon: "calendar" },
-    { to: "/instituciones", label: "Instituciones", icon: "building" },
-    { to: "/mentores", label: "Mentores", icon: "users" },
-    ...(hasRole("joven") ? [{ to: "/mi-ruta", label: "Mi ruta", icon: "route" } as const] : []),
-    ...(onlyStaff ? [] : manage),
-  ];
+  const items: Item[] = adminMode
+    ? []
+    : [
+        ...(user && !onlyStaff ? [{ to: "/inicio", label: "Mi espacio", icon: "home" } as const] : []),
+        { to: "/convocatorias", label: "Convocatorias", icon: "calendar" },
+        { to: "/instituciones", label: "Instituciones", icon: "building" },
+        { to: "/mentores", label: "Mentores", icon: "users" },
+        ...(hasRole("joven") ? [{ to: "/mi-ruta", label: "Mi ruta", icon: "route" } as const] : []),
+        ...(hasRole("mentor") ? [{ to: "/ser-mentor", label: "Mi perfil de mentor", icon: "user" } as const] : []),
+        ...(!user ? [{ to: "/ser-mentor", label: "Ser mentor", icon: "user" } as const] : []),
+        ...(staff && !onlyStaff ? [{ to: "/admin", label: "Gestión", icon: "shield" } as const] : []),
+      ];
   const links = items.map((i) => (
     <Link key={i.to} to={i.to} className="nav-link" activeProps={{ className: "active" }}>
       <Icon name={i.icon} className="h-4 w-4" /> {i.label}
     </Link>
   ));
   const menuLinks: Item[] = [
+    ...(staff ? [{ to: "/admin", label: "Panel de administración", icon: "shield" } as const] : []),
     { to: "/perfil", label: "Mi perfil", icon: "user" },
     ...(hasRole("joven") ? [{ to: "/avisos", label: "Mis avisos", icon: "bell" } as const] : []),
-    ...(hasRole("joven", "mentor") ? [{ to: "/ser-mentor", label: "Perfil de mentor", icon: "users" } as const] : []),
   ];
 
   return (
     <div className="flex min-h-screen flex-col">
+      {onlyStaff && !adminMode && (
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-indigo-700 px-4 py-2 text-center text-sm text-white">
+          <span>Estás viendo el <strong>sitio público</strong>, como lo ve un visitante.</span>
+          <Link to="/admin" className="rounded-lg bg-white/20 px-3 py-1 font-bold hover:bg-white/30">Volver al panel</Link>
+        </div>
+      )}
       <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur dark:bg-[#1c1a19]/95">
         {user && <div className={`h-1 bg-gradient-to-r ${ROLE_INFO[mainRole(user.roles)].band}`} />}
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
           <Link to="/" className="flex items-center gap-2 text-lg font-extrabold text-clay">
-            <img src="/favicon.svg" alt="" className="h-8 w-8" /> Chaski
+            <img src="/favicon.svg" alt="" className="h-8 w-8 shrink-0" />
+            <span className={adminMode ? "sr-only sm:not-sr-only" : ""}>Chaski</span>
           </Link>
+          {adminMode && <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-indigo-800">Administración</span>}
           <nav className="ml-4 hidden items-center gap-1 lg:flex">{links}</nav>
           <div className="ml-auto flex items-center gap-2">
+            {adminMode && <Link to="/" className="btn-ghost hidden sm:inline-flex">Ver sitio público</Link>}
             <ThemeToggle />
             {!user && <Link to="/ingresar" className="btn-ghost">Ingresar</Link>}
             {!user && <Link to="/ingresar" search={{ modo: "crear" }} className="btn hidden sm:inline-flex">Crear cuenta</Link>}
@@ -83,6 +98,7 @@ export function Layout() {
               </div>
             )}
             <nav className="flex flex-col py-1 lg:hidden">{links}</nav>
+            {adminMode && <Link to="/" className="nav-link sm:hidden">Ver sitio público</Link>}
             {user && (
               <div className="flex flex-col pt-1">
                 {menuLinks.map((i) => (
@@ -99,6 +115,7 @@ export function Layout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
+      {!adminMode && (
       <footer className="border-t border-stone-200 bg-[#1c1917] pb-24 pt-10 text-sm text-stone-400">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-[2fr_1fr_1fr]">
           <div>
@@ -118,7 +135,8 @@ export function Layout() {
         </div>
         <p className="mx-auto mt-8 max-w-6xl border-t border-white/10 px-4 pt-4 text-xs">Verifica siempre cada dato en su fuente oficial.</p>
       </footer>
-      <ChatWidget />
+      )}
+      {!adminMode && !onlyStaff && <ChatWidget />}
     </div>
   );
 }

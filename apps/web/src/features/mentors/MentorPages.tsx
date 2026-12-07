@@ -6,8 +6,10 @@ import { Banner } from "../../shared/ui/Banner";
 import { Reveal } from "../../shared/ui/Reveal";
 import { api } from "../../api/client";
 import { useSession } from "../auth/useSession";
+import { SITUATION_LABEL } from "./situation";
 
 export function MentorList() {
+  const { onlyStaff } = useSession();
   const list = useQuery({ queryKey: ["mentors"], queryFn: api.mentors });
   const [q, setQ] = useState("");
   const plain = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -15,7 +17,7 @@ export function MentorList() {
   return (
     <div>
       <Banner tone="emerald" title="Mentores de Chilcas" subtitle="Paisanos que ya recorrieron el camino y quieren ayudarte.">
-        <Link to="/ser-mentor" className="inline-flex rounded-2xl bg-white px-5 py-3 font-bold text-emerald-800 transition hover:scale-105">Quiero ser mentor</Link>
+        {!onlyStaff && <Link to="/ser-mentor" className="inline-flex rounded-2xl bg-[#fff] px-5 py-3 font-bold text-emerald-800 transition hover:scale-105">Quiero ser mentor</Link>}
       </Banner>
       {(list.data?.items.length ?? 0) > 0 && (
         <input className="input mt-5 max-w-sm" aria-label="Buscar mentor" placeholder="Buscar por carrera, institución o ciudad" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -58,12 +60,13 @@ function ReportForm({ mentorId }: { mentorId: string }) {
 
 export function MentorDetail() {
   const { id } = useParams({ from: "/mentores/$id" });
-  const { user } = useSession();
+  const { user, hasRole, onlyStaff } = useSession();
   const { data: m, isLoading, isError } = useQuery({ queryKey: ["mentor", id, user?.id], queryFn: () => api.mentor(id) });
   if (isLoading) return <p className="text-stone-500">Cargando…</p>;
   if (isError || !m) return <p className="text-red-700">No encontramos este mentor.</p>;
 
   const facts: [string, string | null][] = [
+    ["Situación", m.situation && SITUATION_LABEL[m.situation]],
     ["Colegio", m.highSchool && `${m.highSchool}${m.graduationYear ? ` (${m.graduationYear})` : ""}`],
     ["Ciudad actual", m.city],
     ["Horarios", m.schedule],
@@ -88,7 +91,9 @@ export function MentorDetail() {
         {facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-stone-500">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
       </dl>
       <div className="mt-6 space-y-3 border-t border-stone-200 pt-4">
-        {m.whatsappUrl ? (
+        {onlyStaff || (user && !hasRole("joven")) ? (
+          <p className="rounded-xl bg-stone-100 p-3 text-sm">El botón de WhatsApp aparece solo para estudiantes autorizados.</p>
+        ) : m.whatsappUrl ? (
           <a className="inline-flex rounded-xl bg-green-600 px-5 py-3 font-bold text-white hover:bg-green-700" href={m.whatsappUrl} target="_blank" rel="noreferrer">
             Escribir por WhatsApp
           </a>
@@ -98,7 +103,7 @@ export function MentorDetail() {
             <Link to={user ? "/mi-ruta" : "/ingresar"} className="text-clay underline">{user ? "Ir a mi perfil" : "Ingresar"}</Link>
           </p>
         )}
-        {user && <ReportForm mentorId={m.id} />}
+        {hasRole("joven") && <ReportForm mentorId={m.id} />}
       </div>
     </article>
   );

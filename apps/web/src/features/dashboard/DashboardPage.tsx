@@ -53,6 +53,14 @@ const MENTOR_STATUS: Record<string, string> = { pendiente: "En revisión", aprob
 function MentorSection() {
   const mine = useQuery({ queryKey: ["my-mentor"], queryFn: api.myMentor });
   const status = mine.data?.mentor?.status;
+  if (mine.data && !mine.data.mentor) {
+    return (
+      <Link to="/ser-mentor" className="card-link border-emerald-400">
+        <strong className="text-lg">Completa tu perfil de mentor →</strong>
+        <p className="mt-1 text-sm text-stone-600">Es lo único que falta para que los estudiantes puedan encontrarte.</p>
+      </Link>
+    );
+  }
   return (
     <Section title="Como mentor">
       <Stat to="/ser-mentor" icon="users" value={status ? MENTOR_STATUS[status] : "–"} label="Estado de mi perfil" />
@@ -102,7 +110,7 @@ export function DashboardPage() {
       <section className={`flex flex-col items-center gap-4 rounded-3xl text-center sm:flex-row sm:text-left bg-gradient-to-br ${role.band} p-6 text-white sm:p-8`}>
         <Avatar src={account?.avatarUrl} name={displayName} size="lg" className="ring-4 ring-white/30" />
         <div className="min-w-0 sm:flex-1">
-          <p className="text-sm font-semibold uppercase tracking-widest text-white/70">Panel de {role.label}</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-white/70">Espacio de {role.label}</p>
           <h1 className="mt-1 text-3xl font-extrabold">Hola, {displayName}</h1>
           <div className="mt-2 flex justify-center sm:justify-start"><RoleBadges roles={user.roles} /></div>
         </div>

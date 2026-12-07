@@ -22,3 +22,7 @@ El token no se escribe en el código ni se comparte por chat. Sin él, el paso *
 cd apps/api && npx wrangler d1 migrations apply chaski-db --remote && npx wrangler deploy
 npm run deploy -w @chaski/web
 ```
+
+## Verificación antirrobots (Turnstile)
+
+El widget `chaski-ingreso` pertenece al dominio del sitio. La clave pública va en `apps/api/wrangler.jsonc`; el secreto se guarda en el Worker como `TURNSTILE_SECRET` y nunca en el repositorio. Si cambia el dominio, actualizar el widget y `TURNSTILE_HOSTNAMES`.

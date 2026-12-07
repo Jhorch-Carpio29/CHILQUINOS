@@ -3,9 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ProfileInput } from "@chaski/contracts";
 import { api } from "../../api/client";
-import { SignInPrompt } from "../../shared/SignInPrompt";
-import { useSession } from "../auth/useSession";
+import { RoleGate } from "../../shared/RoleGate";
 
+const SCHOOL_STAGES = ["3.º de secundaria", "4.º de secundaria", "5.º de secundaria", "Ya terminé el colegio", "Me estoy preparando para postular"];
 const num = (v: string) => (v === "" ? null : Number(v));
 
 function ProfileForm() {
@@ -49,8 +49,12 @@ function ProfileForm() {
         <input className="input" type="number" min={1950} max={2100} value={form.birthYear ?? ""} onChange={(e) => set({ birthYear: num(e.target.value) })} />
       </label>
       <label className="text-sm font-semibold">
-        ¿En qué año estás?
-        <input className="input" placeholder="5.º de secundaria, egresado…" value={form.schoolYear ?? ""} onChange={(e) => set({ schoolYear: e.target.value || null })} />
+        ¿Cómo vas con el colegio?
+        <select className="input" value={form.schoolYear ?? ""} onChange={(e) => set({ schoolYear: e.target.value || null })}>
+          <option value="">Elige una</option>
+          {SCHOOL_STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+          {form.schoolYear && !SCHOOL_STAGES.includes(form.schoolYear) && <option value={form.schoolYear}>{form.schoolYear}</option>}
+        </select>
       </label>
       <label className="text-sm font-semibold sm:col-span-2">
         ¿Qué te interesa? (separa con comas)
@@ -108,14 +112,17 @@ function RouteList() {
 }
 
 export function RoutePage() {
-  const { user, loading } = useSession();
-  if (loading) return <p>Cargando…</p>;
-  if (!user) return <SignInPrompt text="Ingresa para armar tu ruta personalizada." />;
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-3xl font-extrabold">Mi ruta</h1>
-      <ProfileForm />
-      <RouteList />
-    </div>
+    <RoleGate role="joven" signIn="Ingresa para armar tu ruta personalizada." other="Mi ruta es para quienes están por empezar a estudiar.">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold">Mi ruta</h1>
+          <p className="mt-1 text-stone-600">Para quienes van a empezar a estudiar. Con estos datos te recomendamos opciones.</p>
+          <p className="mt-2 text-sm text-stone-500">¿Ya estás en la universidad o terminaste? Entonces puedes <Link to="/ser-mentor" className="font-semibold text-clay underline">ser mentor</Link>.</p>
+        </div>
+        <ProfileForm />
+        <RouteList />
+      </div>
+    </RoleGate>
   );
 }

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import type { OpportunityKind, SitePhoto } from "@chaski/contracts";
+import type { OpportunityKind } from "@chaski/contracts";
 import { api } from "../api/client";
 import { Andes } from "../shared/ui/Andes";
 import { Avatar } from "../shared/ui/Avatar";
+import { Carousel } from "../shared/ui/Carousel";
+import { useUploadPhotos } from "./admin/useUploadPhotos";
 import { Icon, type IconName } from "../shared/ui/Icon";
 import { Reveal } from "../shared/ui/Reveal";
 import { closingLabel, formatDate } from "../shared/dates";
@@ -29,24 +31,17 @@ function Dream() {
   return <span key={i} className="rise inline-block text-amber-300">{DREAMS[i]}</span>;
 }
 
-/** Fotos del distrito subidas por el administrador; si no hay, el paisaje dibujado. */
-function Backdrop({ photos }: { photos: SitePhoto[] }) {
-  const [current, setCurrent] = useCycle(photos.length, 6000);
-  if (!photos.length) return <Andes className="absolute inset-0 h-full w-full" />;
+/** Accesos directos del administrador sobre la portada. */
+function CoverTools() {
+  const upload = useUploadPhotos();
   return (
-    <>
-      {photos.map((p, i) => (
-        <img key={p.id} src={p.url} alt={p.caption ?? ""} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${i === current ? "opacity-100" : "opacity-0"}`} />
-      ))}
-      {photos.length > 1 && (
-        <div className="absolute bottom-24 right-4 z-10 flex gap-2 sm:right-8">
-          {photos.map((p, i) => (
-            <button key={p.id} type="button" aria-label={`Ver foto ${i + 1}`} aria-pressed={i === current} onClick={() => setCurrent(i)} className={`h-2.5 cursor-pointer rounded-full transition-all ${i === current ? "w-8 bg-white" : "w-2.5 bg-white/50"}`} />
-          ))}
-        </div>
-      )}
-      {photos[current]?.caption && <p className="absolute bottom-[8.5rem] right-4 z-10 rounded-full bg-black/45 px-3 py-1 text-xs text-white sm:right-8">{photos[current].caption}</p>}
-    </>
+    <div className="absolute bottom-24 left-4 z-20 flex flex-wrap gap-2 sm:left-8">
+      <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-ink shadow-xl hover:bg-amber-50">
+        <Icon name="camera" className="h-4 w-4" /> {upload.isPending ? "Subiendo…" : "Subir fotos reales"}
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={upload.isPending} onChange={(e) => { const files = [...(e.target.files ?? [])]; if (files.length) upload.mutate(files); e.target.value = ""; }} />
+      </label>
+      <Link to="/admin" search={{ seccion: "portada" }} className="rounded-xl bg-black/50 px-4 py-2.5 text-sm font-bold text-white backdrop-blur hover:bg-black/70">Ordenar carrusel</Link>
+    </div>
   );
 }
 
@@ -70,7 +65,7 @@ const FAQ = [
 ];
 
 export function HomePage() {
-  const { user } = useSession();
+  const { user, hasRole, onlyStaff } = useSession();
   const list = useQuery({ queryKey: ["opportunities", "home"], queryFn: () => api.opportunities({}) });
   const mentors = useQuery({ queryKey: ["mentors"], queryFn: api.mentors });
   const institutions = useQuery({ queryKey: ["institutions"], queryFn: api.institutions });
@@ -88,9 +83,10 @@ export function HomePage() {
     <div className="space-y-20">
       {/* Portada a todo el ancho de la pantalla. */}
       <section className="relative left-1/2 -mt-8 flex min-h-[34rem] w-screen -translate-x-1/2 items-center overflow-hidden text-white sm:min-h-[40rem]">
-        <Backdrop photos={photos.data?.items ?? []} />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
-        <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pb-24 pt-12 lg:grid-cols-[3fr_2fr]">
+        {photos.data?.items.length ? <Carousel photos={photos.data.items} /> : <Andes className="absolute inset-0 h-full w-full" />}
+        {hasRole("admin") && <CoverTools />}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
+        <div className="pointer-events-none relative z-10 mx-auto grid w-full max-w-6xl [&_a]:pointer-events-auto items-center gap-10 px-4 pb-24 pt-12 lg:grid-cols-[3fr_2fr]">
           <div>
             <p className="rise inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-semibold backdrop-blur">
               <span className="h-2 w-2 rounded-full bg-amber-300" /> Chilcas · La Mar · Ayacucho
@@ -100,7 +96,9 @@ export function HomePage() {
             </h1>
             <p className="rise mt-5 max-w-lg text-lg text-white/90 sm:text-xl" style={{ animationDelay: "0.2s" }}>Becas, admisión y paisanos que te orientan. Información verificada y gratis.</p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "0.3s" }}>
-              {user ? (
+              {onlyStaff ? (
+                <Link to="/admin" className="rounded-2xl bg-amber-400 px-7 py-4 font-extrabold text-amber-950 transition hover:scale-105">Ir al panel</Link>
+              ) : user ? (
                 <Link to="/inicio" className="pulse-ring rounded-2xl bg-amber-400 px-7 py-4 font-extrabold text-amber-950 transition hover:scale-105">Ir a mi espacio</Link>
               ) : (
                 <>
@@ -215,9 +213,10 @@ export function HomePage() {
           ) : (
             <p className="mx-auto mt-3 max-w-md text-emerald-900 dark:text-emerald-200">¿Ya estudias o terminaste una carrera? Sé la primera persona en orientar a los chicos de Chilcas.</p>
           )}
-          <Link to={mentors.data?.items.length ? "/mentores" : "/ser-mentor"} className="mt-6 inline-flex rounded-2xl bg-emerald-700 px-6 py-3 font-bold text-white transition hover:scale-105 hover:bg-emerald-800">
-            {mentors.data?.items.length ? "Conocer a los mentores" : "Quiero ser mentor"}
-          </Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {!!mentors.data?.items.length && <Link to="/mentores" className="inline-flex rounded-2xl bg-emerald-700 px-6 py-3 font-bold text-white transition hover:scale-105 hover:bg-emerald-800">Conocer a los mentores</Link>}
+            {!onlyStaff && <Link to="/ser-mentor" className="inline-flex rounded-2xl border-2 border-emerald-700 px-6 py-3 font-bold text-emerald-900 transition hover:scale-105 dark:text-emerald-100">Quiero ser mentor</Link>}
+          </div>
         </section>
       </Reveal>
 

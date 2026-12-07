@@ -37,6 +37,7 @@ flowchart TB
 | Riesgo | Medida |
 |---|---|
 | Contraseñas robadas o adivinadas | PBKDF2 con sal, límite de intentos y correo verificado por código (ADR 0004) |
+| Robots en el ingreso | Turnstile comprobado en el servidor; si falla, no pasa (ADR 0005) |
 | Abuso del envío de correos | Límite por correo y por origen |
 | Contacto indebido con menores | Autorización del tutor antes de ver el WhatsApp |
 | Fotos de menores expuestas | Bucket privado; el API decide quién ve cada foto |

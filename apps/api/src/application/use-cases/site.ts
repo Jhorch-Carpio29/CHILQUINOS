@@ -15,6 +15,9 @@ export interface SitePhotoRepository {
   list(): Promise<SitePhotoRecord[]>;
   add(photo: SitePhotoRecord): Promise<void>;
   remove(id: string): Promise<void>;
+  setCaption(id: string, caption: string | null): Promise<void>;
+  /** Las fotos quedan en el orden de la lista. */
+  reorder(ids: string[]): Promise<void>;
 }
 
 /** Fotos del distrito que se muestran en la página de inicio. Son públicas. */
@@ -42,6 +45,18 @@ export class SiteService {
     await files.put(key, bytes, type.mime);
     await this.repo.add({ id, key, caption: caption?.trim().slice(0, 120) || null });
     await this.audit.record({ actorId, action: "create", entity: "photo", entityId: id });
+    return this.list();
+  }
+
+  async setCaption(actorId: string, id: string, caption: string | null) {
+    if (!(await this.find(id))) throw notFound("Imagen no encontrada");
+    await this.repo.setCaption(id, caption?.trim() || null);
+    await this.audit.record({ actorId, action: "update", entity: "photo", entityId: id });
+    return this.list();
+  }
+
+  async reorder(ids: string[]) {
+    await this.repo.reorder(ids);
     return this.list();
   }
 

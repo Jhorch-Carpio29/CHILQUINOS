@@ -73,7 +73,7 @@ describe("avisos", () => {
 
 describe("contacto de mentores", () => {
   const record: MentorRecord = {
-    id: "m1", userId: "owner", displayName: "Rosa", photoUrl: null, highSchool: null, graduationYear: null, career: "Enfermería",
+    id: "m1", userId: "owner", displayName: "Rosa", photoUrl: null, highSchool: null, graduationYear: null, situation: "egresado", career: "Enfermería",
     institution: "UNSCH", city: "Ayacucho", story: "", realCosts: null, helpsWith: [], schedule: null, languages: [],
     whatsappNumber: "+51 999999999", status: "aprobado",
   };
@@ -99,7 +99,7 @@ describe("contacto de mentores", () => {
 
   it("no muestra un mentor pausado y exige ser adulto para postular", async () => {
     await expect(make(profile({}), { ...record, status: "pausado" }).get("m1", viewer)).rejects.toMatchObject({ status: 404 });
-    await expect(make(profile({ birthYear: 2010 })).saveMine(viewer, {} as never)).rejects.toMatchObject({ status: 403 });
+    await expect(make(profile({ birthYear: 2010 })).saveMine(viewer, { birthYear: 2000 } as never)).rejects.toMatchObject({ status: 403 });
   });
 });
 

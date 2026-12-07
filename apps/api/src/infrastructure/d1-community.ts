@@ -173,6 +173,7 @@ interface MentorRow {
   avatar_key: string | null;
   high_school: string | null;
   graduation_year: number | null;
+  situation: MentorRecord["situation"];
   career: string;
   institution: string;
   city: string;
@@ -192,6 +193,7 @@ const mapMentor = (r: MentorRow): MentorRecord => ({
   photoUrl: avatarUrl(r.avatar_key),
   highSchool: r.high_school,
   graduationYear: r.graduation_year,
+  situation: r.situation,
   career: r.career,
   institution: r.institution,
   city: r.city,
@@ -230,17 +232,17 @@ export class D1MentorRepository implements MentorRepository {
   async upsert(m: MentorRecord) {
     await this.db
       .prepare(
-        `INSERT INTO mentors (id, user_id, display_name, high_school, graduation_year, career, institution, city, story, real_costs, helps_with, schedule, languages, whatsapp_number, status)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        `INSERT INTO mentors (id, user_id, display_name, high_school, graduation_year, career, institution, city, story, real_costs, helps_with, schedule, languages, whatsapp_number, status, situation)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(user_id) DO UPDATE SET display_name=excluded.display_name,
            high_school=excluded.high_school, graduation_year=excluded.graduation_year, career=excluded.career,
            institution=excluded.institution, city=excluded.city, story=excluded.story, real_costs=excluded.real_costs,
            helps_with=excluded.helps_with, schedule=excluded.schedule, languages=excluded.languages,
-           whatsapp_number=excluded.whatsapp_number, status=excluded.status`,
+           whatsapp_number=excluded.whatsapp_number, status=excluded.status, situation=excluded.situation`,
       )
       .bind(
         m.id, m.userId, m.displayName, m.highSchool, m.graduationYear, m.career, m.institution, m.city, m.story,
-        m.realCosts, JSON.stringify(m.helpsWith), m.schedule, JSON.stringify(m.languages), m.whatsappNumber, m.status,
+        m.realCosts, JSON.stringify(m.helpsWith), m.schedule, JSON.stringify(m.languages), m.whatsappNumber, m.status, m.situation,
       )
       .run();
   }

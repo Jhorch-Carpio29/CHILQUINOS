@@ -82,3 +82,10 @@ Formato: `[ID] [P?] [Story] descripción`. `[P]` = paralelizable.
 - [x] T054 Modo claro y oscuro
 - [x] T055 Resumen del panel con gráficos
 - [x] T056 Portada a todo el ancho con fotos subidas por el administrador
+
+## Fase 11 — Roles claros, antirrobots y carrusel
+- [x] T057 Turnstile en el ingreso y en el pedido de código (ADR 0005)
+- [x] T058 Cuenta de estudiante o de mentor al registrarse
+- [x] T059 Interfaz separada para visitante, estudiante, mentor y administración
+- [x] T060 Formulario de mentor propio, sin datos escolares obligatorios
+- [x] T061 Carrusel en el inicio con subida múltiple, orden y textos

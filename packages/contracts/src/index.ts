@@ -29,6 +29,8 @@ export const passwordSchema = z.string().min(8, "La contraseña necesita al meno
 export const registerSchema = verifyOtpSchema.extend({
   password: passwordSchema,
   name: z.string().trim().min(2).max(80).optional(),
+  /** Tipo de cuenta que elige una persona nueva. No cambia los roles de cuentas existentes. */
+  as: z.enum(["joven", "mentor"]).optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -64,6 +66,9 @@ export type Account = z.infer<typeof accountSchema>;
 export type AdminUser = User & { avatarUrl: string | null; blocked: boolean };
 
 /* ───────── Portada ───────── */
+export const photoCaptionSchema = z.object({ caption: z.string().max(120).nullable() });
+export const photoOrderSchema = z.object({ ids: z.array(z.string()).max(20) });
+
 export interface SitePhoto {
   id: string;
   url: string;
@@ -162,6 +167,10 @@ export const notificationSchema = z.object({
 export type Notification = z.infer<typeof notificationSchema>;
 
 /* ───────── Mentores ───────── */
+export const MENTOR_SITUATIONS = ["estudiando", "egresado", "titulado", "trabajando"] as const;
+export const mentorSituationSchema = z.enum(MENTOR_SITUATIONS);
+export type MentorSituation = z.infer<typeof mentorSituationSchema>;
+
 export const mentorSchema = z.object({
   id: z.string(),
   displayName: z.string().min(2).max(100),
@@ -169,6 +178,7 @@ export const mentorSchema = z.object({
   photoUrl: z.string().nullable(),
   highSchool: z.string().max(120).nullable(),
   graduationYear: z.number().int().min(1950).max(2100).nullable(),
+  situation: mentorSituationSchema.nullable(),
   career: z.string().max(120),
   institution: z.string().max(160),
   city: z.string().max(80),
@@ -186,7 +196,11 @@ export type Mentor = z.infer<typeof mentorSchema>;
 
 export const mentorInputSchema = mentorSchema
   .omit({ id: true, status: true, photoUrl: true, whatsappUrl: true, contactBlockedReason: true })
-  .extend({ whatsappNumber: z.string().regex(/^\+?\d{9,15}$/, "Número inválido") });
+  .extend({
+    whatsappNumber: z.string().regex(/^\+?\d{9,15}$/, "Número inválido"),
+    situation: mentorSituationSchema,
+    birthYear: z.number().int().min(1950).max(2100),
+  });
 export type MentorInput = z.infer<typeof mentorInputSchema>;
 
 export const mentorStatusSchema = z.enum(["aprobado", "pendiente", "suspendido"]);

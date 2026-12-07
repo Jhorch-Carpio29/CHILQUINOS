@@ -10,7 +10,9 @@
     "APP_ORIGIN": "https://chaski-web.chaski-chilcas.workers.dev",
     "MAIL_FROM": "Chaski <onboarding@resend.dev>",
     "ENVIRONMENT": "production",
-    "AI_GATEWAY": "chaski-ai"
+    "AI_GATEWAY": "chaski-ai",
+    "TURNSTILE_SITEKEY": "0x4AAAAAAGki7cDwAh73e3gt",
+    "TURNSTILE_HOSTNAMES": "chaski-web.chaski-chilcas.workers.dev"
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "chaski-db", "database_id": "e22f101a-fb97-4452-bfe1-df7769cf4399", "migrations_dir": "migrations" }

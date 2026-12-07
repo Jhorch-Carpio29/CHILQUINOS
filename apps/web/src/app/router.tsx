@@ -4,7 +4,7 @@ import { Layout } from "../shared/Layout";
 import { NotFound } from "../shared/NotFound";
 import { HomePage } from "../features/HomePage";
 import { CatalogDetail, CatalogList } from "../features/catalog/CatalogPages";
-import { LoginPage, type LoginMode } from "../features/auth/LoginPage";
+import { LoginPage, type AccountKind, type LoginMode } from "../features/auth/LoginPage";
 import { MentorDetail, MentorList } from "../features/mentors/MentorPages";
 import { BecomeMentorPage } from "../features/mentors/BecomeMentorPage";
 import { RoutePage } from "../features/profile/RoutePage";
@@ -43,8 +43,10 @@ const loginRoute = createRoute({
   getParentRoute: () => root,
   path: "/ingresar",
   component: LoginPage,
-  validateSearch: (s: Record<string, unknown>): { modo?: LoginMode } =>
-    s.modo === "crear" || s.modo === "recuperar" ? { modo: s.modo } : {},
+  validateSearch: (s: Record<string, unknown>): { modo?: LoginMode; como?: AccountKind } => ({
+    ...(s.modo === "crear" || s.modo === "recuperar" ? { modo: s.modo } : {}),
+    ...(s.como === "mentor" ? { como: s.como } : {}),
+  }),
 });
 
 const routeTree = root.addChildren([

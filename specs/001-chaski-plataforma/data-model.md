@@ -46,3 +46,7 @@ Solo `aprobado` aparece en listados y puede ser contactado.
 ## Migración 0006
 - `users.password_hash` (PBKDF2) y `users.blocked_at`
 - `site_photos(id, image_key, caption, created_at)`
+
+## Migración 0007
+- `mentors.situation`: `estudiando`, `egresado`, `titulado` o `trabajando`
+- `site_photos.position`: orden en el carrusel
