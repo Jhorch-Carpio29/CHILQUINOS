@@ -184,6 +184,10 @@ interface MentorRow {
   languages: string;
   whatsapp_number: string;
   status: MentorStatus;
+  featured: number;
+  review_note: string | null;
+  views: number;
+  contacts: number;
 }
 
 const mapMentor = (r: MentorRow): MentorRecord => ({
@@ -204,17 +208,22 @@ const mapMentor = (r: MentorRow): MentorRecord => ({
   languages: JSON.parse(r.languages) as string[],
   whatsappNumber: r.whatsapp_number,
   status: r.status,
+  featured: !!r.featured,
+  reviewNote: r.review_note,
+  views: r.views,
+  contacts: r.contacts,
 });
 
 // La foto del mentor es la de su cuenta.
-const MENTOR_SELECT = "SELECT m.*, u.avatar_key FROM mentors m JOIN users u ON u.id = m.user_id";
+const MENTOR_SELECT =
+  "SELECT m.*, u.avatar_key, (SELECT COUNT(*) FROM mentor_contacts c WHERE c.mentor_id = m.id) AS contacts FROM mentors m JOIN users u ON u.id = m.user_id";
 
 export class D1MentorRepository implements MentorRepository {
   constructor(private readonly db: D1Database) {}
 
   async listByStatus(status: MentorStatus | null) {
     const stmt = status
-      ? this.db.prepare(`${MENTOR_SELECT} WHERE m.status = ? ORDER BY m.display_name LIMIT 200`).bind(status)
+      ? this.db.prepare(`${MENTOR_SELECT} WHERE m.status = ? ORDER BY m.featured DESC, m.display_name LIMIT 200`).bind(status)
       : this.db.prepare(`${MENTOR_SELECT} ORDER BY m.status = 'pendiente' DESC, m.display_name LIMIT 200`);
     return (await stmt.all<MentorRow>()).results.map(mapMentor);
   }
@@ -238,7 +247,7 @@ export class D1MentorRepository implements MentorRepository {
            high_school=excluded.high_school, graduation_year=excluded.graduation_year, career=excluded.career,
            institution=excluded.institution, city=excluded.city, story=excluded.story, real_costs=excluded.real_costs,
            helps_with=excluded.helps_with, schedule=excluded.schedule, languages=excluded.languages,
-           whatsapp_number=excluded.whatsapp_number, status=excluded.status, situation=excluded.situation`,
+           whatsapp_number=excluded.whatsapp_number, status=excluded.status, situation=excluded.situation, review_note=NULL`,
       )
       .bind(
         m.id, m.userId, m.displayName, m.highSchool, m.graduationYear, m.career, m.institution, m.city, m.story,
@@ -247,8 +256,20 @@ export class D1MentorRepository implements MentorRepository {
       .run();
   }
 
-  async setStatus(id: string, status: MentorStatus) {
-    await this.db.prepare("UPDATE mentors SET status = ? WHERE id = ?").bind(status, id).run();
+  async setStatus(id: string, status: MentorStatus, note: string | null = null) {
+    await this.db.prepare("UPDATE mentors SET status = ?, review_note = ? WHERE id = ?").bind(status, note, id).run();
+  }
+
+  async setFeatured(id: string, featured: boolean) {
+    await this.db.prepare("UPDATE mentors SET featured = ? WHERE id = ?").bind(Number(featured), id).run();
+  }
+
+  async addView(id: string) {
+    await this.db.prepare("UPDATE mentors SET views = views + 1 WHERE id = ?").bind(id).run();
+  }
+
+  async addContact(mentorId: string, userId: string, day: string) {
+    await this.db.prepare("INSERT OR IGNORE INTO mentor_contacts (mentor_id, user_id, day) VALUES (?,?,?)").bind(mentorId, userId, day).run();
   }
 
   async createReport(r: { id: string; mentorId: string; reporterId: string; reason: string }) {

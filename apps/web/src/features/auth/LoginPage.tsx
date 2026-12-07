@@ -29,7 +29,9 @@ export function LoginPage() {
   const kind: AccountKind = como ?? "joven";
   const { user, refresh } = useSession();
   const config = useQuery({ queryKey: ["auth-config"], queryFn: api.authConfig, staleTime: Infinity });
-  const photos = useQuery({ queryKey: ["site-photos"], queryFn: api.sitePhotos });
+  const own = useQuery({ queryKey: ["login-photos"], queryFn: api.loginPhotos });
+  const cover = useQuery({ queryKey: ["site-photos"], queryFn: api.sitePhotos, enabled: own.data?.items.length === 0 });
+  const photos = own.data?.items.length ? own.data.items : cover.data?.items;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -95,8 +97,8 @@ export function LoginPage() {
   return (
     <div data-role={mode === "crear" ? (kind === "mentor" ? "mentor" : "estudiante") : "publico"} className="card mx-auto grid max-w-5xl grid-cols-1 overflow-hidden p-0 md:grid-cols-[5fr_6fr]">
       <aside className="relative hidden min-h-[34rem] overflow-hidden md:block">
-        {/* Las mismas fotos de la portada: al cambiarlas en el panel, cambian aquí. */}
-        {photos.data?.items.length ? <Carousel photos={photos.data.items} controls="bottom-4" caption="bottom-5 left-5" /> : <Andes className="absolute inset-0 h-full w-full" />}
+        {/* Fotos propias del ingreso (panel → Portada e ingreso); si no hay, las de la portada. */}
+        {photos?.length ? <Carousel photos={photos} controls="bottom-4" caption="bottom-5 left-5" /> : <Andes className="absolute inset-0 h-full w-full" />}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-black/30" />
         <div className="pointer-events-none absolute inset-x-0 top-0 p-8 text-white">
           <p className="font-script text-2xl text-amber-300">Chaski</p>

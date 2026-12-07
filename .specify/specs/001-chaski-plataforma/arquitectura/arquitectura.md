@@ -2,6 +2,12 @@
 
 Estilo: **cliente y servidor separados**, backend como **monolito modular con arquitectura limpia**, desplegado sin servidores propios en Cloudflare.
 
+## Arquitectura general en una imagen
+
+![Arquitectura general de Chaski](arquitectura-general.png)
+
+Versión que se puede ampliar sin perder calidad: [arquitectura-general.svg](arquitectura-general.svg). Los logos de las tecnologías son de [Simple Icons](https://simpleicons.org) y cada marca es de su dueño; los servicios de Cloudflare sin logo propio en esa colección llevan el de Cloudflare.
+
 ## 1. Contexto
 
 ```mermaid
@@ -111,6 +117,9 @@ sequenceDiagram
 ### Pregunta al asistente
 Límite en KV → búsqueda en el catálogo → si hay datos, Workers AI redacta con ese contexto → se devuelven las fuentes. Sin datos no se llama a la IA; si la IA falla, se responde con la lista encontrada.
 
+### Moderar a un mentor
+El mentor envía su perfil → moderación lo **aprueba**, **pide cambios** (con observación) o lo **suspende** → se guarda la decisión y la actividad → se avisa por correo (si el correo falla, la decisión igual queda) → el sitio público, el panel y el área del mentor consultan los mismos datos y se actualizan.
+
 ### Subir una foto
 El navegador la reduce → el API comprueba permiso, tamaño y tipo real → la guarda en R2 → D1 guarda la clave → la imagen se sirve por el API, que decide quién puede verla.
 
@@ -150,3 +159,4 @@ GitHub (`main`) → GitHub Actions: tipos, pruebas y compilación → migracione
 | [0004](adr/0004-contrasena-con-correo-verificado.md) | Contraseña con correo verificado (reemplaza el punto 4 del 0001) |
 | [0005](adr/0005-turnstile-y-roles.md) | Turnstile y separación de roles |
 | [0006](adr/0006-areas-por-rol-y-contenido-editable.md) | Áreas con identidad propia y contenido editable |
+| [0007](adr/0007-mentores-y-foto-de-ingreso.md) | Moderación con observaciones, destacados, cifras de mentores y fotos del ingreso |

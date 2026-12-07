@@ -75,14 +75,14 @@ describe("contacto de mentores", () => {
   const record: MentorRecord = {
     id: "m1", userId: "owner", displayName: "Rosa", photoUrl: null, highSchool: null, graduationYear: null, situation: "egresado", career: "Enfermería",
     institution: "UNSCH", city: "Ayacucho", story: "", realCosts: null, helpsWith: [], schedule: null, languages: [],
-    whatsappNumber: "+51 999999999", status: "aprobado",
+    whatsappNumber: "+51 999999999", status: "aprobado", featured: false, reviewNote: null, views: 0, contacts: 0,
   };
   const viewer: UserRecord = { id: "v", email: "v@x.pe", name: null, roles: ["joven"], createdAt: "" };
   const make = (p: Profile | null, m: MentorRecord = record) =>
     new MentorService(
-      { get: async () => m, listByStatus: async () => [m], getByUser: async () => null } as unknown as MentorRepository,
+      { get: async () => m, listByStatus: async () => [m], getByUser: async () => null, addView: async () => {} } as unknown as MentorRepository,
       { get: async () => p } as unknown as ProfileRepository,
-      {} as never, clock, hasher, { record: async () => {} },
+      {} as never, clock, hasher, { record: async () => {} }, { sendOtp: async () => {}, send: async () => {} }, "",
     );
 
   it("oculta el número a visitantes, a menores sin permiso y en el listado", async () => {

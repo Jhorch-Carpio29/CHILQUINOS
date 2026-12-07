@@ -1,14 +1,16 @@
-import type { SitePhoto } from "@chaski/contracts";
+import type { PhotoPlace, SitePhoto } from "@chaski/contracts";
 import { DomainError, notFound } from "../../domain/errors";
 import { fileUrl, readImage } from "../../domain/image";
 import type { AuditLog, FileStorage, Hasher, StoredFile } from "../ports";
 
-export const MAX_SITE_PHOTOS = 8;
+/** Cuántas fotos admite cada lugar. */
+export const MAX_SITE_PHOTOS: Record<PhotoPlace, number> = { portada: 8, ingreso: 4 };
 
 export interface SitePhotoRecord {
   id: string;
   key: string;
   caption: string | null;
+  place: PhotoPlace;
 }
 
 export interface SitePhotoRepository {
@@ -20,7 +22,7 @@ export interface SitePhotoRepository {
   reorder(ids: string[]): Promise<void>;
 }
 
-/** Fotos del distrito que se muestran en la página de inicio. Son públicas. */
+/** Fotos del carrusel del inicio y de la pantalla de ingreso. Son públicas. */
 export class SiteService {
   constructor(
     private readonly repo: SitePhotoRepository,
@@ -29,35 +31,38 @@ export class SiteService {
     private readonly audit: AuditLog,
   ) {}
 
-  async list(): Promise<{ items: SitePhoto[] }> {
-    const records = await this.repo.list();
+  async list(place: PhotoPlace = "portada"): Promise<{ items: SitePhoto[] }> {
+    const records = (await this.repo.list()).filter((p) => p.place === place);
     return { items: records.map((p) => ({ id: p.id, caption: p.caption, url: fileUrl(p.key)! })) };
   }
 
-  async add(actorId: string, bytes: Uint8Array, caption: string | null) {
+  async add(actorId: string, bytes: Uint8Array, caption: string | null, place: PhotoPlace = "portada") {
     const files = this.storage();
     const type = readImage(bytes);
-    if ((await this.repo.list()).length >= MAX_SITE_PHOTOS) {
-      throw new DomainError("TOO_MANY_PHOTOS", `La portada admite hasta ${MAX_SITE_PHOTOS} fotos. Quita una primero.`, 409);
+    const max = MAX_SITE_PHOTOS[place];
+    if ((await this.repo.list()).filter((p) => p.place === place).length >= max) {
+      throw new DomainError("TOO_MANY_PHOTOS", `Aquí caben hasta ${max} fotos. Quita una primero.`, 409);
     }
     const id = this.hasher.id();
     const key = `site/${id}/${this.hasher.id()}.${type.ext}`;
     await files.put(key, bytes, type.mime);
-    await this.repo.add({ id, key, caption: caption?.trim().slice(0, 120) || null });
+    await this.repo.add({ id, key, caption: caption?.trim().slice(0, 120) || null, place });
     await this.audit.record({ actorId, action: "create", entity: "photo", entityId: id });
-    return this.list();
+    return this.list(place);
   }
 
   async setCaption(actorId: string, id: string, caption: string | null) {
-    if (!(await this.find(id))) throw notFound("Imagen no encontrada");
+    const photo = await this.find(id);
+    if (!photo) throw notFound("Imagen no encontrada");
     await this.repo.setCaption(id, caption?.trim() || null);
     await this.audit.record({ actorId, action: "update", entity: "photo", entityId: id });
-    return this.list();
+    return this.list(photo.place);
   }
 
   async reorder(ids: string[]) {
     await this.repo.reorder(ids);
-    return this.list();
+    const first = ids[0] ? await this.find(ids[0]) : undefined;
+    return this.list(first?.place);
   }
 
   async remove(actorId: string, id: string) {

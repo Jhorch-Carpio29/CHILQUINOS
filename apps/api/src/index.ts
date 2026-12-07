@@ -100,7 +100,7 @@ function compose(env: Bindings): Services {
     turnstileSiteKey: env.TURNSTILE_SITEKEY ?? null,
     profiles: new ProfileService(profileRepo, catalog, mailer, clock, webHasher, env.APP_ORIGIN),
     follows: new FollowService(new D1FollowRepository(env.DB), env.NOTIFY, mailer, clock, webHasher, env.APP_ORIGIN),
-    mentors: new MentorService(new D1MentorRepository(env.DB), profileRepo, users, clock, webHasher, audit),
+    mentors: new MentorService(new D1MentorRepository(env.DB), profileRepo, users, clock, webHasher, audit, mailer, env.APP_ORIGIN),
     chat: new ChatService(catalogRepo, new WorkersAi(env.AI, env.AI_GATEWAY), clock),
   };
 }

@@ -62,6 +62,8 @@ function MentorSection() {
   return (
     <Section title="Como mentor">
       <Stat tone="verde" to="/ser-mentor" icon="users" value={status ? MENTOR_STATUS[status] : "–"} label="Estado de mi perfil" />
+      <Stat tone="azul" to="/ser-mentor" icon="eye" value={mine.data?.mentor?.views ?? "–"} label="Visitas a mi perfil" />
+      <Stat tone="naranja" to="/ser-mentor" icon="chat" value={mine.data?.mentor?.contacts ?? "–"} label="Veces que me contactaron" />
     </Section>
   );
 }

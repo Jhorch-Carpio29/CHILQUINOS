@@ -113,6 +113,14 @@ Web app: `apps/api/src/`, `apps/web/src/`, `packages/contracts/`, pruebas en `ap
 - [x] T068 Reunir toda la documentación en Spec Kit
 - [x] T069 Mover la documentación dentro de `.specify/` y ordenarla según las plantillas
 
+## Fase 13 — Mentores y foto de ingreso (US5, US9)
+- [x] T070 Migración 0009 y reglas de moderación, destacados y cifras con pruebas (`apps/api`)
+- [x] T071 [US5] Listado con filtros y perfil público nuevo (`apps/web/src/features/mentors`)
+- [x] T072 [US5] Tablero del mentor: estado, observación, cifras y calidad del perfil
+- [x] T073 [US5] Panel de moderación con filtros, destacados, pedir cambios y descarga
+- [x] T074 [US9] Fotos propias para la pantalla de ingreso desde el panel
+- [x] T075 Imagen de arquitectura general con logos de las tecnologías (ADR 0007)
+
 ## Pendiente
 - [ ] Piloto en Chilcas · Notificaciones push · Linter · Recorridos de extremo a extremo en CI
 

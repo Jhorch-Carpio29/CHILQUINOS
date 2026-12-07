@@ -13,6 +13,8 @@ import type {
   SitePostInput,
   Mentor,
   MentorInput,
+  MentorPrivate,
+  PhotoPlace,
   Notification,
   Profile,
   ProfileInput,
@@ -58,8 +60,8 @@ const send = <T>(method: string, path: string, body?: unknown) =>
 
 const human = (token: string) => ({ "Content-Type": "application/json", "cf-turnstile-response": token });
 
-type MyMentor = Omit<MentorInput, "birthYear" | "situation"> & { situation: Mentor["situation"]; id: string; status: Mentor["status"]; photoUrl: string | null };
-type AdminMentor = MyMentor & { userId: string };
+type MyMentor = Omit<MentorInput, "birthYear" | "situation"> & { situation: Mentor["situation"]; id: string; status: Mentor["status"]; photoUrl: string | null; featured: boolean } & MentorPrivate;
+export type AdminMentor = MyMentor & { userId: string };
 
 export const api = {
   account: () => request<Account>("/me/account"),
@@ -88,8 +90,10 @@ export const api = {
   pauseMentor: (paused: boolean) => send<{ mentor: MyMentor }>("PUT", "/me/mentor/paused", { paused }),
   report: (b: ReportInput) => send<{ ok: true }>("POST", "/reports", b),
   adminMentors: () => request<{ items: AdminMentor[]; reports: Report[] }>("/admin/mentors"),
-  moderateMentor: ({ id, status }: { id: string; status: "aprobado" | "suspendido" }) =>
-    send<{ ok: true }>("PUT", `/admin/mentors/${id}/status`, { status }),
+  moderateMentor: ({ id, status, note }: { id: string; status: "aprobado" | "pendiente" | "suspendido"; note?: string }) =>
+    send<{ ok: true }>("PUT", `/admin/mentors/${id}/status`, { status, note }),
+  featureMentor: ({ id, featured }: { id: string; featured: boolean }) => send<{ ok: true }>("PUT", `/admin/mentors/${id}/featured`, { featured }),
+  contactMentor: (id: string) => send<{ ok: true }>("POST", `/mentors/${id}/contact`),
   closeReport: (id: string) => send<{ ok: true }>("POST", `/admin/reports/${id}/close`),
 
   session: () => request<SessionResponse>("/auth/session"),
@@ -120,8 +124,9 @@ export const api = {
   stats: () => request<Stats>("/admin/stats"),
   setBlocked: ({ id, blocked }: { id: string; blocked: boolean }) => send<{ ok: true }>("PUT", `/admin/users/${id}/blocked`, { blocked }),
   sitePhotos: () => request<{ items: SitePhoto[] }>("/site/photos"),
-  addSitePhoto: (image: Blob, caption: string) =>
-    request<{ items: SitePhoto[] }>(`/admin/site/photos${qs({ caption })}`, { method: "POST", body: image, headers: { "Content-Type": "image/jpeg" } }),
+  loginPhotos: () => request<{ items: SitePhoto[] }>("/site/photos?place=ingreso"),
+  addSitePhoto: (image: Blob, caption: string, place: PhotoPlace = "portada") =>
+    request<{ items: SitePhoto[] }>(`/admin/site/photos${qs({ caption, place })}`, { method: "POST", body: image, headers: { "Content-Type": "image/jpeg" } }),
   captionSitePhoto: ({ id, caption }: { id: string; caption: string | null }) => send<{ items: SitePhoto[] }>("PUT", `/admin/site/photos/${id}`, { caption }),
   orderSitePhotos: (ids: string[]) => send<{ items: SitePhoto[] }>("PUT", "/admin/site/order", { ids }),
   removeSitePhoto: (id: string) => send<void>("DELETE", `/admin/site/photos/${id}`),

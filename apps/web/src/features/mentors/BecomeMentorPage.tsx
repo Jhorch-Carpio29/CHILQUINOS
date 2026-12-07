@@ -11,6 +11,7 @@ import { useFeedback } from "../../shared/ui/feedback";
 import { useAccount } from "../account/useAccount";
 import { useSession } from "../auth/useSession";
 import { SITUATION_LABEL } from "./situation";
+import { MentorOverview } from "./MentorOverview";
 
 type Form = Omit<MentorInput, "situation" | "birthYear" | "helpsWith" | "languages"> & { situation: MentorSituation | ""; birthYear: number | null };
 
@@ -19,13 +20,6 @@ const EMPTY: Form = {
   story: "", realCosts: null, schedule: null, whatsappNumber: "", birthYear: null,
 };
 const split = (v: string, max: number) => v.split(",").map((x) => x.trim()).filter(Boolean).slice(0, max);
-
-const STATUS: Record<string, { text: string; tone: string }> = {
-  pendiente: { text: "En revisión: el equipo lo verá pronto. Todavía no es visible.", tone: "bg-amber-50 text-amber-900" },
-  aprobado: { text: "Publicado: los estudiantes ya pueden verte.", tone: "bg-emerald-50 text-emerald-800" },
-  pausado: { text: "Pausado: nadie lo ve.", tone: "bg-stone-100" },
-  suspendido: { text: "Suspendido por moderación.", tone: "bg-red-50 text-red-700" },
-};
 
 const BENEFITS: { icon: IconName; title: string; text: string }[] = [
   { icon: "users", title: "Orienta a tus paisanos", text: "Cuenta cómo ingresaste, cuánto cuesta de verdad y qué harías distinto." },
@@ -72,7 +66,8 @@ function MentorForm() {
   const { account, displayName } = useAccount();
   const qc = useQueryClient();
   const { toast } = useFeedback();
-  const mine = useQuery({ queryKey: ["my-mentor"], queryFn: api.myMentor });
+  // Se vuelve a consultar solo: si moderación aprueba o pide cambios, aparece sin recargar.
+  const mine = useQuery({ queryKey: ["my-mentor"], queryFn: api.myMentor, refetchInterval: 30_000, refetchOnWindowFocus: true });
   const profile = useQuery({ queryKey: ["profile"], queryFn: api.profile });
   const [form, setForm] = useState<Form>(EMPTY);
   const [helps, setHelps] = useState("");
@@ -80,13 +75,14 @@ function MentorForm() {
   const current = mine.data?.mentor;
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
 
+  // Solo al cargar el perfil: una actualización en segundo plano no debe borrar lo que se está escribiendo.
   useEffect(() => {
     if (!current) return;
-    const { id: _id, status: _status, photoUrl: _photo, helpsWith, languages: spoken, situation, ...input } = current;
+    const { id: _id, status: _status, photoUrl: _photo, featured: _featured, reviewNote: _note, views: _views, contacts: _contacts, helpsWith, languages: spoken, situation, ...input } = current;
     set({ ...input, situation: situation ?? "" });
     setHelps(helpsWith.join(", "));
     setLanguages(spoken.join(", "));
-  }, [current]);
+  }, [current?.id]);
   useEffect(() => {
     if (profile.data?.birthYear) set({ birthYear: profile.data.birthYear });
   }, [profile.data]);
@@ -100,8 +96,8 @@ function MentorForm() {
     qc.invalidateQueries({ queryKey: ["profile"] });
   };
   const onError = (e: Error) => toast(e.message, "error");
-  const save = useMutation({ mutationFn: api.saveMentor, onSuccess: () => { toast("Enviado a revisión."); refresh(); }, onError });
-  const pause = useMutation({ mutationFn: api.pauseMentor, onSuccess: refresh, onError });
+  const save = useMutation({ mutationFn: api.saveMentor, onSuccess: () => { toast("Enviado a revisión."); refresh(); window.scrollTo({ top: 0, behavior: "smooth" }); }, onError });
+  const pause = useMutation({ mutationFn: api.pauseMentor, onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["mentors"] }); }, onError });
 
   const text = (key: "career" | "institution" | "city" | "highSchool" | "schedule", label: string, required: boolean, placeholder = "") => (
     <label className="label">{label}
@@ -115,16 +111,7 @@ function MentorForm() {
         <h1 className="text-3xl font-extrabold">Mi perfil de mentor</h1>
         <p className="mt-1 text-stone-600">Para quienes ya estudian una carrera o la terminaron. Es lo que verán los estudiantes.</p>
       </div>
-      {current && (
-        <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ${STATUS[current.status]!.tone}`}>
-          <span className="font-semibold">{STATUS[current.status]!.text}</span>
-          {(current.status === "aprobado" || current.status === "pausado") && (
-            <button className="btn-ghost" onClick={() => pause.mutate(current.status === "aprobado")}>
-              {current.status === "aprobado" ? "Pausar mi perfil" : "Volver a publicar"}
-            </button>
-          )}
-        </div>
-      )}
+      {current && <MentorOverview mentor={current} hasPhoto={!!account?.avatarUrl} onPause={(paused) => pause.mutate(paused)} />}
       <div className="card flex flex-wrap items-center gap-4">
         <Avatar src={account?.avatarUrl} name={form.displayName || displayName} />
         <p className="min-w-0 flex-1 text-sm text-stone-600">Tu foto de mentor es la de tu cuenta. Un rostro visible genera confianza.</p>

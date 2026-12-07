@@ -6,7 +6,7 @@ const ENTITY: Record<string, string> = { opportunity: "convocatoria", mentor: "m
 const ACTION: Record<string, string> = {
   block: "Suspendió a", unblock: "Reactivó a", create: "Creó", update: "Editó", delete: "Eliminó", image: "Cambió la imagen de", announce: "Avisó sobre",
   apply: "Postuló como", close: "Cerró", "set-roles": "Cambió roles de",
-  "status:aprobado": "Aprobó", "status:suspendido": "Suspendió", "status:pendiente": "Devolvió a revisión",
+  "status:aprobado": "Aprobó", "status:suspendido": "Suspendió", "status:pendiente": "Pidió cambios o devolvió a revisión", feature: "Destacó", unfeature: "Quitó el destacado de",
 };
 const when = (iso: string) => new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
 

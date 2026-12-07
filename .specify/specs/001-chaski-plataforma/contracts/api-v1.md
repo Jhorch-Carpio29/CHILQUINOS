@@ -24,8 +24,8 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `GET /opportunities` | Filtros `kind`, `q`, `city`, `maxCost`, `closingInDays`, `includeClosed` |
 | `GET /opportunities/{id}` | Detalle con fuente y fecha |
 | `GET /institutions` | Instituciones |
-| `GET /mentors`, `GET /mentors/{id}` | Mentores aprobados; el contacto solo para estudiantes autorizados |
-| `GET /site/photos` | Fotos de portada |
+| `GET /mentors`, `GET /mentors/{id}` | Mentores aprobados, destacados primero; el contacto solo para estudiantes autorizados. El dueño y la moderación ven la vista previa |
+| `GET /site/photos?place=` | Fotos de `portada` (por defecto) o de `ingreso` |
 | `GET /site/posts` | Comunicados y preguntas visibles para quien consulta |
 | `GET /files/covers/{id}/{archivo}`, `GET /files/site/{id}/{archivo}` | Imágenes públicas |
 | `GET /files/avatars/{usuario}/{archivo}` | Foto de cuenta, según la regla de ADR 0003 |
@@ -44,6 +44,7 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `GET`, `PUT /me/preferences` | Recibir o no correos |
 | `GET /me/mentor`; `PUT /me/mentor` (`mentor:apply`); `PUT /me/mentor/paused` | Perfil de mentor (pide `situation` y `birthYear`) |
 | `POST /reports` (`report:create`) | Reportar un mentor (5/h) |
+| `POST /mentors/{id}/contact` | Registra que se abrió el WhatsApp (`403` si no puede contactar) |
 
 ## Gestión
 | Ruta | Permiso |
@@ -52,11 +53,11 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `PUT`, `DELETE /admin/opportunities/{id}/image` | `catalog:write` |
 | `POST /admin/opportunities/{id}/announce` | `catalog:write` |
 | `POST /admin/institutions`; `PUT`, `DELETE /admin/institutions/{id}` | `catalog:write` |
-| `GET /admin/mentors`; `PUT /admin/mentors/{id}/status` | `mentor:moderate` |
+| `GET /admin/mentors`; `PUT /admin/mentors/{id}/status` (`status`, `note`); `PUT /admin/mentors/{id}/featured` | `mentor:moderate` |
 | `POST /admin/reports/{id}/close` | `report:review` |
 | `GET /admin/stats` | `users:manage` |
 | `GET /admin/users`; `PUT /admin/users/{id}/roles`; `PUT /admin/users/{id}/blocked` | `users:manage` |
-| `POST /admin/site/photos?caption=`; `PUT`, `DELETE /admin/site/photos/{id}`; `PUT /admin/site/order` | `users:manage` |
+| `POST /admin/site/photos?caption=&place=`; `PUT`, `DELETE /admin/site/photos/{id}`; `PUT /admin/site/order` | `users:manage` |
 | `GET`, `POST /admin/site/posts`; `PUT`, `DELETE /admin/site/posts/{id}` | `users:manage` |
 | `GET /admin/activity` | `audit:read` |
 

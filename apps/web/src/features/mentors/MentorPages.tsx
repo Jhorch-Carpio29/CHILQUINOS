@@ -1,43 +1,81 @@
 import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { MENTOR_SITUATIONS, type Mentor } from "@chaski/contracts";
 import { Avatar } from "../../shared/ui/Avatar";
 import { Banner } from "../../shared/ui/Banner";
+import { Icon, type IconName } from "../../shared/ui/Icon";
 import { Reveal } from "../../shared/ui/Reveal";
+import { Skeleton } from "../../shared/ui/Skeleton";
 import { api } from "../../api/client";
 import { useSession } from "../auth/useSession";
+import { MentorCard } from "./MentorCard";
 import { SITUATION_LABEL } from "./situation";
+import { useShare } from "./useShare";
+
+const plain = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const unique = (values: string[]) => [...new Map(values.filter(Boolean).map((v) => [plain(v.trim()), v.trim()])).values()].sort((a, b) => a.localeCompare(b));
 
 export function MentorList() {
   const { onlyStaff } = useSession();
-  const list = useQuery({ queryKey: ["mentors"], queryFn: api.mentors });
+  const list = useQuery({ queryKey: ["mentors"], queryFn: api.mentors, refetchOnWindowFocus: true });
   const [q, setQ] = useState("");
-  const plain = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const items = list.data?.items.filter((m) => plain(`${m.displayName} ${m.career} ${m.institution} ${m.city} ${m.helpsWith.join(" ")}`).includes(plain(q))) ?? [];
+  const [topic, setTopic] = useState("");
+  const [city, setCity] = useState("");
+  const [situation, setSituation] = useState("");
+  const all = list.data?.items ?? [];
+  const topics = unique(all.flatMap((m) => m.helpsWith)).slice(0, 12);
+  const cities = unique(all.map((m) => m.city));
+  const items = all.filter(
+    (m) =>
+      plain(`${m.displayName} ${m.career} ${m.institution} ${m.city} ${m.helpsWith.join(" ")}`).includes(plain(q)) &&
+      (!topic || m.helpsWith.some((h) => plain(h) === plain(topic))) &&
+      (!city || plain(m.city) === plain(city)) &&
+      (!situation || m.situation === situation),
+  );
+  const filtering = !!(q || topic || city || situation);
+  const clear = () => { setQ(""); setTopic(""); setCity(""); setSituation(""); };
+
   return (
-    <div>
+    <div className="space-y-6">
       <Banner tone="emerald" title="Mentores de Chilcas" subtitle="Paisanos que ya recorrieron el camino y quieren ayudarte.">
         {!onlyStaff && <Link to="/ser-mentor" className="inline-flex rounded-2xl bg-[#fff] px-5 py-3 font-bold text-emerald-800 transition hover:scale-105">Quiero ser mentor</Link>}
       </Banner>
-      {(list.data?.items.length ?? 0) > 0 && (
-        <input className="input mt-5 max-w-sm" aria-label="Buscar mentor" placeholder="Buscar por carrera, institución o ciudad" value={q} onChange={(e) => setQ(e.target.value)} />
+
+      {list.isLoading && <Skeleton />}
+      {all.length > 0 && (
+        <section className="card" aria-label="Filtros">
+          <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+            <input className="input mt-0" aria-label="Buscar mentor" placeholder="Buscar por nombre, carrera o institución" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select className="input mt-0" aria-label="Ciudad" value={city} onChange={(e) => setCity(e.target.value)}>
+              <option value="">Todas las ciudades</option>
+              {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select className="input mt-0" aria-label="Situación" value={situation} onChange={(e) => setSituation(e.target.value)}>
+              <option value="">Cualquier situación</option>
+              {MENTOR_SITUATIONS.map((s) => <option key={s} value={s}>{SITUATION_LABEL[s]}</option>)}
+            </select>
+          </div>
+          {topics.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-stone-600">Ayudan con:</span>
+              {topics.map((t) => (
+                <button key={t} type="button" aria-pressed={topic === t} onClick={() => setTopic(topic === t ? "" : t)} className={`cursor-pointer rounded-full border px-3 py-1 text-sm transition ${topic === t ? "border-clay bg-clay font-semibold text-white" : "border-stone-300 hover:border-clay"}`}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-sm text-stone-500" aria-live="polite">
+            {items.length} de {all.length} {all.length === 1 ? "mentor" : "mentores"}
+            {filtering && <button type="button" className="ml-3 cursor-pointer font-semibold text-clay underline" onClick={clear}>Quitar filtros</button>}
+          </p>
+        </section>
       )}
-      {q && items.length === 0 && <p className="mt-6 text-stone-500">Ningún mentor coincide con "{q}".</p>}
-      {list.data?.items.length === 0 && (
-        <p className="mt-6 rounded-xl bg-amber-50 p-4 text-stone-600">Todavía no hay mentores publicados. ¿Quieres ser el primero?</p>
-      )}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((m, i) => (
-          <Reveal key={m.id} delay={(i % 3) * 90} className="grid">
-          <Link to="/mentores/$id" params={{ id: m.id }} className="card-link flex flex-col items-center text-center">
-            <Avatar src={m.photoUrl} name={m.displayName} size="lg" className="ring-4 ring-emerald-100" />
-            <h3 className="mt-3 text-lg font-bold">{m.displayName}</h3>
-            <p className="text-sm font-semibold text-emerald-800">{m.career}</p>
-            <p className="text-xs text-stone-500">{m.institution} · {m.city}</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-1">{m.helpsWith.slice(0, 3).map((h) => <span key={h} className="chip">{h}</span>)}</div>
-          </Link>
-          </Reveal>
-        ))}
+      {filtering && items.length === 0 && <p className="text-stone-500">Ningún mentor coincide con esos filtros.</p>}
+      {list.data?.items.length === 0 && <p className="rounded-xl bg-amber-50 p-4">Todavía no hay mentores publicados. ¿Quieres ser el primero?</p>}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((m, i) => <Reveal key={m.id} delay={(i % 3) * 90} className="grid"><MentorCard m={m} /></Reveal>)}
       </div>
     </div>
   );
@@ -48,63 +86,129 @@ function ReportForm({ mentorId }: { mentorId: string }) {
   const [reason, setReason] = useState("");
   const send = useMutation({ mutationFn: api.report });
   if (send.isSuccess) return <p className="text-sm text-green-700">Reporte enviado. El equipo lo revisará.</p>;
-  if (!open) return <button className="text-sm text-stone-500 underline" onClick={() => setOpen(true)}>Reportar a este mentor</button>;
+  if (!open) return <button className="cursor-pointer text-sm text-stone-500 underline" onClick={() => setOpen(true)}>Reportar a este mentor</button>;
   return (
     <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); send.mutate({ mentorId, reason }); }}>
-      <textarea className="input" required minLength={10} maxLength={1000} placeholder="Cuéntanos qué pasó" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <textarea className="input" required minLength={10} maxLength={1000} aria-label="Motivo del reporte" placeholder="Cuéntanos qué pasó" value={reason} onChange={(e) => setReason(e.target.value)} />
       {send.isError && <p className="text-sm text-red-700">{send.error.message}</p>}
       <button className="btn" disabled={send.isPending}>Enviar reporte</button>
     </form>
   );
 }
 
+function Contact({ m }: { m: Mentor }) {
+  const { user, hasRole, onlyStaff } = useSession();
+  if (m.status !== "aprobado") return <p className="rounded-xl bg-amber-50 p-3 text-sm">Vista previa: este perfil todavía no está publicado.</p>;
+  if (onlyStaff || (user && !hasRole("joven"))) return <p className="rounded-xl bg-stone-100 p-3 text-sm">El botón de WhatsApp aparece solo para estudiantes autorizados.</p>;
+  if (m.whatsappUrl) {
+    return (
+      <a className="inline-flex w-full justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 font-bold text-white hover:bg-green-700" href={m.whatsappUrl} target="_blank" rel="noreferrer" onClick={() => void api.contactMentor(m.id).catch(() => {})}>
+        <Icon name="chat" /> Escribir por WhatsApp
+      </a>
+    );
+  }
+  return (
+    <p className="rounded-xl bg-amber-50 p-3 text-sm">
+      {m.contactBlockedReason}{" "}
+      <Link to={user ? "/mi-ruta" : "/ingresar"} className="text-clay underline">{user ? "Ir a mi perfil" : "Ingresar"}</Link>
+    </p>
+  );
+}
+
+const QUESTIONS = ["¿Cómo te preparaste para ingresar?", "¿Cuánto gastas al mes?", "¿Dónde vives y cómo conseguiste cuarto?", "¿Qué te habría gustado saber antes?"];
+
 export function MentorDetail() {
   const { id } = useParams({ from: "/mentores/$id" });
-  const { user, hasRole, onlyStaff } = useSession();
+  const { user, hasRole } = useSession();
+  const share = useShare();
   const { data: m, isLoading, isError } = useQuery({ queryKey: ["mentor", id, user?.id], queryFn: () => api.mentor(id) });
-  if (isLoading) return <p className="text-stone-500">Cargando…</p>;
+  const others = useQuery({ queryKey: ["mentors"], queryFn: api.mentors });
+  if (isLoading) return <Skeleton />;
   if (isError || !m) return <p className="text-red-700">No encontramos este mentor.</p>;
 
-  const facts: [string, string | null][] = [
-    ["Situación", m.situation && SITUATION_LABEL[m.situation]],
-    ["Colegio", m.highSchool && `${m.highSchool}${m.graduationYear ? ` (${m.graduationYear})` : ""}`],
-    ["Ciudad actual", m.city],
-    ["Horarios", m.schedule],
-    ["Idiomas", m.languages.join(", ") || null],
+  const facts: [string, string | null, IconName][] = [
+    ["Situación", m.situation && SITUATION_LABEL[m.situation], "book"],
+    ["Colegio", m.highSchool && `${m.highSchool}${m.graduationYear ? ` (${m.graduationYear})` : ""}`, "building"],
+    ["Ciudad actual", m.city, "globe"],
+    ["Horarios", m.schedule, "calendar"],
+    ["Idiomas", m.languages.join(", ") || null, "chat"],
   ];
+  // Primero quienes comparten institución o algún tema.
+  const similar = (others.data?.items ?? [])
+    .filter((o) => o.id !== m.id)
+    .map((o) => ({ o, score: Number(plain(o.institution) === plain(m.institution)) + o.helpsWith.filter((h) => m.helpsWith.some((x) => plain(x) === plain(h))).length }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
 
   return (
-    <article className="card mx-auto max-w-3xl sm:p-8">
-      <Link to="/mentores" className="text-sm text-clay underline">← Volver</Link>
-      <header className="mt-3 flex items-center gap-4">
-        <Avatar src={m.photoUrl} name={m.displayName} size="lg" />
-        <div>
-          <h1 className="text-2xl font-extrabold">{m.displayName}</h1>
-          <p className="text-stone-600">{m.career} · {m.institution}</p>
+    <div data-role="mentor" className="mx-auto max-w-5xl space-y-6">
+      <Link to="/mentores" className="text-sm font-semibold text-clay underline">← Todos los mentores</Link>
+      <header className="card overflow-hidden p-0">
+        <div className="accent-bg h-28" />
+        <div className="flex flex-wrap items-end gap-4 px-6 pb-6">
+          <Avatar src={m.photoUrl} name={m.displayName} size="lg" className="relative -mt-12 ring-4 ring-(--surface)" />
+          <div className="min-w-0 flex-1">
+            <h1 className="mt-3 flex flex-wrap items-center gap-2 text-2xl font-extrabold">
+              {m.displayName}
+              {m.featured && <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-0.5 text-xs text-amber-950"><Icon name="star" className="h-3.5 w-3.5" /> Destacado</span>}
+            </h1>
+            <p className="font-semibold text-clay">{m.career}</p>
+            <p className="text-sm text-stone-500">{m.institution} · {m.city}</p>
+          </div>
+          {m.status === "aprobado" && <button type="button" className="btn-ghost" onClick={() => void share(m.id)}><Icon name="share" className="h-4 w-4" /> Compartir</button>}
         </div>
       </header>
-      <div className="mt-4 flex flex-wrap gap-2">{m.helpsWith.map((h) => <span key={h} className="chip">{h}</span>)}</div>
-      <h2 className="mt-5 font-bold">Mi historia</h2>
-      <p className="whitespace-pre-line text-stone-700">{m.story}</p>
-      {m.realCosts && (<><h2 className="mt-5 font-bold">Cuánto cuesta de verdad</h2><p className="whitespace-pre-line text-stone-700">{m.realCosts}</p></>)}
-      <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-        {facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-stone-500">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
-      </dl>
-      <div className="mt-6 space-y-3 border-t border-stone-200 pt-4">
-        {onlyStaff || (user && !hasRole("joven")) ? (
-          <p className="rounded-xl bg-stone-100 p-3 text-sm">El botón de WhatsApp aparece solo para estudiantes autorizados.</p>
-        ) : m.whatsappUrl ? (
-          <a className="inline-flex rounded-xl bg-green-600 px-5 py-3 font-bold text-white hover:bg-green-700" href={m.whatsappUrl} target="_blank" rel="noreferrer">
-            Escribir por WhatsApp
-          </a>
-        ) : (
-          <p className="rounded-xl bg-amber-50 p-3 text-sm">
-            {m.contactBlockedReason ?? "Este perfil aún no está publicado."}{" "}
-            <Link to={user ? "/mi-ruta" : "/ingresar"} className="text-clay underline">{user ? "Ir a mi perfil" : "Ingresar"}</Link>
-          </p>
-        )}
-        {hasRole("joven") && <ReportForm mentorId={m.id} />}
+
+      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+        <div className="space-y-6">
+          <section className="card">
+            <h2 className="text-lg font-bold">Mi historia</h2>
+            <p className="mt-2 whitespace-pre-line text-stone-700">{m.story}</p>
+          </section>
+          {m.realCosts && (
+            <section className="card">
+              <h2 className="text-lg font-bold">Cuánto cuesta de verdad</h2>
+              <p className="mt-2 whitespace-pre-line text-stone-700">{m.realCosts}</p>
+            </section>
+          )}
+          {m.helpsWith.length > 0 && (
+            <section className="card">
+              <h2 className="text-lg font-bold">Te puedo ayudar con</h2>
+              <div className="mt-3 flex flex-wrap gap-2">{m.helpsWith.map((h) => <span key={h} className="chip">{h}</span>)}</div>
+            </section>
+          )}
+        </div>
+
+        <aside className="space-y-4">
+          <section className="card space-y-3">
+            <h2 className="font-bold">Contacto</h2>
+            <Contact m={m} />
+            <p className="flex items-center gap-2 text-xs text-stone-500"><Icon name="shield" className="h-4 w-4" /> Perfil revisado por el equipo de Chaski.</p>
+            {hasRole("joven") && <ReportForm mentorId={m.id} />}
+          </section>
+          <section className="card">
+            <dl className="space-y-3 text-sm">
+              {facts.filter(([, v]) => v).map(([k, v, icon]) => (
+                <div key={k} className="flex gap-3">
+                  <Icon name={icon} className="mt-0.5 h-5 w-5 text-clay" />
+                  <div><dt className="text-stone-500">{k}</dt><dd className="font-semibold">{v}</dd></div>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section className="card">
+            <h2 className="font-bold">¿No sabes qué preguntar?</h2>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-600">{QUESTIONS.map((x) => <li key={x}>{x}</li>)}</ul>
+          </section>
+        </aside>
       </div>
-    </article>
+
+      {similar.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-bold">También pueden ayudarte</h2>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{similar.map(({ o }) => <MentorCard key={o.id} m={o} />)}</div>
+        </section>
+      )}
+    </div>
   );
 }

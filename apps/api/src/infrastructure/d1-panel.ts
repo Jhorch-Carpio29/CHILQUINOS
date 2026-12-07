@@ -32,10 +32,10 @@ export class D1SitePhotoRepository implements SitePhotoRepository {
   constructor(private readonly db: D1Database) {}
 
   async list() {
-    return (await this.db.prepare("SELECT id, image_key AS key, caption FROM site_photos ORDER BY position, created_at").all<SitePhotoRecord>()).results;
+    return (await this.db.prepare("SELECT id, image_key AS key, caption, place FROM site_photos ORDER BY position, created_at").all<SitePhotoRecord>()).results;
   }
   async add(p: SitePhotoRecord) {
-    await this.db.prepare("INSERT INTO site_photos (id, image_key, caption, position) VALUES (?,?,?, (SELECT COALESCE(MAX(position),0)+1 FROM site_photos))").bind(p.id, p.key, p.caption).run();
+    await this.db.prepare("INSERT INTO site_photos (id, image_key, caption, place, position) VALUES (?,?,?,?, (SELECT COALESCE(MAX(position),0)+1 FROM site_photos))").bind(p.id, p.key, p.caption, p.place).run();
   }
   async remove(id: string) {
     await this.db.prepare("DELETE FROM site_photos WHERE id = ?").bind(id).run();

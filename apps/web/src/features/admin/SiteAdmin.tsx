@@ -1,24 +1,27 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SitePhoto } from "@chaski/contracts";
+import type { PhotoPlace, SitePhoto } from "@chaski/contracts";
 import { api } from "../../api/client";
 import { Carousel } from "../../shared/ui/Carousel";
 import { Icon } from "../../shared/ui/Icon";
 import { useFeedback } from "../../shared/ui/feedback";
 import { useUploadPhotos } from "./useUploadPhotos";
 
-const MAX = 8;
+const PLACES: Record<PhotoPlace, { label: string; key: string; max: number; list: typeof api.sitePhotos; preview: string; empty: string }> = {
+  portada: { label: "Inicio (portada)", key: "site-photos", max: 8, list: api.sitePhotos, preview: "Así se ve el carrusel del inicio", empty: "Aún no hay fotos: en el inicio se muestra un paisaje dibujado." },
+  ingreso: { label: "Pantalla de ingreso", key: "login-photos", max: 4, list: api.loginPhotos, preview: "Así se ve junto al formulario de ingreso", empty: "Aún no subiste fotos para el ingreso: mientras tanto se usan las de la portada." },
+};
 
-function PhotoRow({ photo, position, total, onMove }: { photo: SitePhoto; position: number; total: number; onMove: (step: number) => void }) {
+function PhotoRow({ photo, position, total, queryKey, onMove }: { photo: SitePhoto; position: number; total: number; queryKey: string; onMove: (step: number) => void }) {
   const qc = useQueryClient();
   const { toast, confirm } = useFeedback();
   const [caption, setCaption] = useState(photo.caption ?? "");
-  const refresh = () => qc.invalidateQueries({ queryKey: ["site-photos"] });
+  const refresh = () => qc.invalidateQueries({ queryKey: [queryKey] });
   const onError = (e: Error) => toast(e.message, "error");
   const save = useMutation({ mutationFn: api.captionSitePhoto, onSuccess: () => { toast("Texto guardado."); refresh(); }, onError });
   const remove = useMutation({ mutationFn: api.removeSitePhoto, onSuccess: () => { toast("Foto retirada."); refresh(); }, onError });
   const ask = async () => {
-    if (await confirm({ title: "¿Quitar esta foto?", text: "Dejará de verse en la página de inicio.", action: "Quitar", danger: true })) remove.mutate(photo.id);
+    if (await confirm({ title: "¿Quitar esta foto?", text: "Dejará de verse en la página.", action: "Quitar", danger: true })) remove.mutate(photo.id);
   };
 
   return (
@@ -39,18 +42,35 @@ function PhotoRow({ photo, position, total, onMove }: { photo: SitePhoto; positi
 }
 
 export function SiteAdmin() {
+  const [place, setPlace] = useState<PhotoPlace>("portada");
+  return (
+    <div className="space-y-6">
+      <div role="group" aria-label="Dónde se ven las fotos" className="inline-flex flex-wrap gap-1 rounded-2xl bg-stone-100 p-1">
+        {(Object.keys(PLACES) as PhotoPlace[]).map((p) => (
+          <button key={p} type="button" aria-pressed={place === p} onClick={() => setPlace(p)} className={`cursor-pointer rounded-xl px-4 py-2 text-sm font-bold ${place === p ? "bg-white text-clay shadow-sm" : "text-stone-600"}`}>
+            {PLACES[p].label}
+          </button>
+        ))}
+      </div>
+      <PlacePhotos key={place} place={place} />
+    </div>
+  );
+}
+
+function PlacePhotos({ place }: { place: PhotoPlace }) {
+  const info = PLACES[place];
   const qc = useQueryClient();
   const { toast } = useFeedback();
-  const photos = useQuery({ queryKey: ["site-photos"], queryFn: api.sitePhotos });
-  const upload = useUploadPhotos();
+  const photos = useQuery({ queryKey: [info.key], queryFn: info.list });
+  const upload = useUploadPhotos(place);
   const reorder = useMutation({
     mutationFn: api.orderSitePhotos,
-    onSuccess: (data) => qc.setQueryData(["site-photos"], data),
+    onSuccess: (data) => qc.setQueryData([info.key], data),
     onError: (e: Error) => toast(e.message, "error"),
   });
   const [over, setOver] = useState(false);
   const items = photos.data?.items ?? [];
-  const free = MAX - items.length;
+  const free = info.max - items.length;
 
   const add = (list: FileList | null) => {
     const files = [...(list ?? [])].filter((f) => f.type.startsWith("image/"));
@@ -74,7 +94,7 @@ export function SiteAdmin() {
       >
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-clay text-white"><Icon name="camera" className="h-7 w-7" /></span>
         <span className="text-lg font-bold">{upload.isPending ? "Subiendo…" : "Subir fotos reales"}</span>
-        <span className="text-sm text-stone-600">Toca aquí o arrastra las fotos. Puedes elegir varias a la vez. {items.length} de {MAX} usadas.</span>
+        <span className="text-sm text-stone-600">Toca aquí o arrastra las fotos. Puedes elegir varias a la vez. {items.length} de {info.max} usadas.</span>
         <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={upload.isPending || free <= 0} onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </label>
       <p className="text-sm text-stone-500">Usa fotos horizontales de Chilcas, tomadas por ti o con permiso de quien las tomó. Si salen personas, pídeles permiso.</p>
@@ -82,18 +102,18 @@ export function SiteAdmin() {
       {items.length > 0 ? (
         <>
           <section>
-            <h2 className="mb-2 font-bold">Así se ve el carrusel</h2>
-            <div className="relative h-64 overflow-hidden rounded-3xl sm:h-80"><Carousel photos={items} controls="bottom-4" /></div>
+            <h2 className="mb-2 font-bold">{info.preview}</h2>
+            <div className={`relative overflow-hidden rounded-3xl ${place === "ingreso" ? "h-96 max-w-sm" : "h-64 sm:h-80"}`}><Carousel photos={items} controls="bottom-4" /></div>
           </section>
           <section>
             <h2 className="mb-2 font-bold">Orden y textos</h2>
             <ul className="space-y-3">
-              {items.map((p, i) => <PhotoRow key={p.id} photo={p} position={i} total={items.length} onMove={(step) => move(i, step)} />)}
+              {items.map((p, i) => <PhotoRow key={p.id} queryKey={info.key} photo={p} position={i} total={items.length} onMove={(step) => move(i, step)} />)}
             </ul>
           </section>
         </>
       ) : (
-        <p className="rounded-xl bg-amber-50 p-4 text-sm">Aún no hay fotos: en el inicio se muestra un paisaje dibujado.</p>
+        <p className="rounded-xl bg-amber-50 p-4 text-sm">{info.empty}</p>
       )}
     </div>
   );

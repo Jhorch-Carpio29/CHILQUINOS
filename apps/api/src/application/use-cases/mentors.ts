@@ -1,12 +1,12 @@
-import type { Mentor, MentorInput, Report } from "@chaski/contracts";
+import type { Mentor, MentorInput, MentorPrivate, Report } from "@chaski/contracts";
 import { contactBlockedReason, isSurelyAdult } from "../../domain/consent";
 import { DomainError, notFound } from "../../domain/errors";
 import { can } from "../../domain/permissions";
-import type { AuditLog, Clock, Hasher, UserRecord, UserRepository } from "../ports";
+import type { AuditLog, Clock, Hasher, Mailer, UserRecord, UserRepository } from "../ports";
 import type { ProfileRepository } from "./profile";
 
 export type MentorStatus = Mentor["status"];
-export interface MentorRecord extends Omit<Mentor, "whatsappUrl" | "contactBlockedReason"> {
+export interface MentorRecord extends Omit<Mentor, "whatsappUrl" | "contactBlockedReason">, MentorPrivate {
   userId: string;
   whatsappNumber: string;
 }
@@ -16,14 +16,19 @@ export interface MentorRepository {
   get(id: string): Promise<MentorRecord | null>;
   getByUser(userId: string): Promise<MentorRecord | null>;
   upsert(record: MentorRecord): Promise<void>;
-  setStatus(id: string, status: MentorStatus): Promise<void>;
+  /** La observación reemplaza a la anterior; sin ella queda vacía. */
+  setStatus(id: string, status: MentorStatus, note?: string | null): Promise<void>;
+  setFeatured(id: string, featured: boolean): Promise<void>;
+  addView(id: string): Promise<void>;
+  /** Cuenta una sola vez por persona y día. */
+  addContact(mentorId: string, userId: string, day: string): Promise<void>;
   createReport(r: { id: string; mentorId: string; reporterId: string; reason: string }): Promise<void>;
   listReports(): Promise<Report[]>;
   closeReport(id: string): Promise<void>;
 }
 
 /** Quita los datos privados antes de devolver un mentor. */
-function publicFields({ userId: _userId, whatsappNumber: _number, ...rest }: MentorRecord) {
+function publicFields({ userId: _userId, whatsappNumber: _number, reviewNote: _note, views: _views, contacts: _contacts, ...rest }: MentorRecord) {
   return rest;
 }
 
@@ -35,6 +40,8 @@ export class MentorService {
     private readonly clock: Clock,
     private readonly hasher: Hasher,
     private readonly audit: AuditLog,
+    private readonly mailer: Mailer,
+    private readonly appOrigin: string,
   ) {}
 
   /** Nunca expone el número salvo, como enlace, a quien puede contactar. */
@@ -59,8 +66,20 @@ export class MentorService {
 
   async get(id: string, viewer: UserRecord | null) {
     const m = await this.repo.get(id);
-    if (!m || (m.status !== "aprobado" && m.userId !== viewer?.id)) throw notFound("Mentor no encontrado");
+    const isStaff = !!viewer && can(viewer.roles, "mentor:moderate");
+    // El dueño y la moderación pueden ver la vista previa de un perfil no publicado.
+    if (!m || (m.status !== "aprobado" && m.userId !== viewer?.id && !isStaff)) throw notFound("Mentor no encontrado");
+    if (m.status === "aprobado" && m.userId !== viewer?.id && !isStaff) await this.repo.addView(m.id);
     return this.present(m, viewer);
+  }
+
+  /** Registra que alguien autorizado abrió el WhatsApp del mentor. */
+  async contact(mentorId: string, viewer: UserRecord) {
+    const m = await this.repo.get(mentorId);
+    if (!m || m.status !== "aprobado") throw notFound("Mentor no encontrado");
+    const { whatsappUrl } = await this.present(m, viewer);
+    if (!whatsappUrl) throw new DomainError("CONTACT_BLOCKED", "Todavía no puedes contactar mentores", 403);
+    if (m.userId !== viewer.id) await this.repo.addContact(m.id, viewer.id, this.clock.now().toISOString().slice(0, 10));
   }
 
   async mine(userId: string) {
@@ -88,7 +107,17 @@ export class MentorService {
     const current = await this.repo.getByUser(user.id);
     if (current?.status === "suspendido") throw new DomainError("MENTOR_SUSPENDED", "Tu perfil está suspendido", 403);
     // Todo cambio vuelve a revisión: nadie altera un perfil aprobado sin control.
-    const record: MentorRecord = { ...data, photoUrl: current?.photoUrl ?? null, id: current?.id ?? this.hasher.id(), userId: user.id, status: "pendiente" };
+    const record: MentorRecord = {
+      ...data,
+      photoUrl: current?.photoUrl ?? null,
+      id: current?.id ?? this.hasher.id(),
+      userId: user.id,
+      status: "pendiente",
+      featured: current?.featured ?? false,
+      reviewNote: null,
+      views: current?.views ?? 0,
+      contacts: current?.contacts ?? 0,
+    };
     await this.repo.upsert(record);
     await this.users.addRole(user.id, "mentor");
     await this.audit.record({ actorId: user.id, action: current ? "update" : "apply", entity: "mentor", entityId: record.id });
@@ -113,10 +142,42 @@ export class MentorService {
     return { items: await this.repo.listByStatus(null), reports: await this.repo.listReports() };
   }
 
-  async moderate(actorId: string, mentorId: string, status: MentorStatus) {
-    if (!(await this.repo.get(mentorId))) throw notFound("Mentor no encontrado");
-    await this.repo.setStatus(mentorId, status);
+  async moderate(actorId: string, mentorId: string, status: MentorStatus, note?: string) {
+    const m = await this.repo.get(mentorId);
+    if (!m) throw notFound("Mentor no encontrado");
+    const clean = status === "aprobado" ? null : note?.trim() || null;
+    await this.repo.setStatus(mentorId, status, clean);
+    // Un perfil que deja de estar publicado pierde el destacado.
+    if (status !== "aprobado" && m.featured) await this.repo.setFeatured(mentorId, false);
     await this.audit.record({ actorId, action: `status:${status}`, entity: "mentor", entityId: mentorId });
+    await this.tellMentor(m, status, clean);
+  }
+
+  async setFeatured(actorId: string, mentorId: string, featured: boolean) {
+    const m = await this.repo.get(mentorId);
+    if (!m) throw notFound("Mentor no encontrado");
+    if (featured && m.status !== "aprobado") throw new DomainError("NOT_PUBLISHED", "Solo se destacan perfiles publicados", 409);
+    await this.repo.setFeatured(mentorId, featured);
+    await this.audit.record({ actorId, action: featured ? "feature" : "unfeature", entity: "mentor", entityId: mentorId });
+  }
+
+  /** El correo es un extra: si falla, la decisión ya quedó guardada y visible en su panel. */
+  private async tellMentor(m: MentorRecord, status: MentorStatus, note: string | null) {
+    const subject =
+      status === "aprobado" ? "Tu perfil de mentor ya está publicado" : status === "suspendido" ? "Tu perfil de mentor fue suspendido" : note ? "Tu perfil de mentor necesita cambios" : null;
+    if (!subject) return;
+    try {
+      const owner = await this.users.findById(m.userId);
+      if (!owner) return;
+      const escape = (v: string) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+      await this.mailer.send(
+        owner.email,
+        subject,
+        `<p>Hola, ${escape(m.displayName)}.</p><p>${subject}.</p>${note ? `<p><strong>Observación:</strong> ${escape(note)}</p>` : ""}<p><a href="${this.appOrigin}/ser-mentor">Ver mi perfil en Chaski</a></p>`,
+      );
+    } catch (error) {
+      console.error("No se pudo avisar al mentor", error);
+    }
   }
 
   async closeReport(actorId: string, reportId: string) {

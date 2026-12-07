@@ -10,7 +10,7 @@ export const TAB_INFO: Record<AdminTab, TabInfo> = {
   resumen: { group: "General", label: "Resumen", subtitle: "Cómo va Chaski hoy.", icon: "chart", roles: ["admin"] },
   catalogo: { group: "Contenido del sitio", label: "Convocatorias", subtitle: "Publica, edita y avisa a los estudiantes.", icon: "calendar", roles: ["admin", "curador"] },
   instituciones: { group: "Contenido del sitio", label: "Instituciones", subtitle: "Universidades, institutos y entidades.", icon: "building", roles: ["admin", "curador"] },
-  portada: { group: "Contenido del sitio", label: "Portada", subtitle: "Las fotos del inicio y de la pantalla de ingreso.", icon: "camera", roles: ["admin"] },
+  portada: { group: "Contenido del sitio", label: "Portada e ingreso", subtitle: "Las fotos del inicio y las de la pantalla de ingreso.", icon: "camera", roles: ["admin"] },
   comunicados: { group: "Contenido del sitio", label: "Comunicados", subtitle: "Mensajes que aparecen en el inicio y en cada área.", icon: "megaphone", roles: ["admin"] },
   preguntas: { group: "Contenido del sitio", label: "Preguntas frecuentes", subtitle: "Las respuestas que ve el público.", icon: "help", roles: ["admin"] },
   mentores: { group: "Comunidad", label: "Mentores", subtitle: "Aprueba perfiles y atiende reportes.", icon: "shield", roles: ["admin", "moderador"] },

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
+import { MentorCard } from "./mentors/MentorCard";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { OpportunityKind } from "@chaski/contracts";
 import { api } from "../api/client";
 import { Andes } from "../shared/ui/Andes";
-import { Avatar } from "../shared/ui/Avatar";
 import { Carousel } from "../shared/ui/Carousel";
 import { useUploadPhotos } from "./admin/useUploadPhotos";
 import { Icon, type IconName } from "../shared/ui/Icon";
@@ -231,14 +231,9 @@ export function HomePage() {
         <section className="rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-100 p-8 text-center dark:from-emerald-950 dark:to-teal-950">
           <h2 className="text-3xl font-extrabold text-emerald-950 dark:text-emerald-50">Aprende de tus paisanos</h2>
           {mentors.data && mentors.data.items.length > 0 ? (
-            <div className="mt-6 flex flex-wrap justify-center gap-6">
-              {mentors.data.items.slice(0, 5).map((m, i) => (
-                <Link key={m.id} to="/mentores/$id" params={{ id: m.id }} className="bob block w-28" style={{ animationDelay: `${i * -0.9}s` }}>
-                  <Avatar src={m.photoUrl} name={m.displayName} size="lg" className="mx-auto ring-4 ring-white" />
-                  <p className="mt-2 truncate font-bold">{m.displayName}</p>
-                  <p className="truncate text-xs text-emerald-800 dark:text-emerald-300">{m.career}</p>
-                </Link>
-              ))}
+            // El listado ya llega con los destacados primero.
+            <div className="mx-auto mt-6 flex flex-wrap justify-center gap-4">
+              {mentors.data.items.slice(0, 3).map((m) => <div key={m.id} className="w-full max-w-72"><MentorCard m={m} /></div>)}
             </div>
           ) : (
             <p className="mx-auto mt-3 max-w-md text-emerald-900 dark:text-emerald-200">¿Ya estudias o terminaste una carrera? Sé la primera persona en orientar a los chicos de Chilcas.</p>

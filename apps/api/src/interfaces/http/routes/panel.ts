@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { institutionInputSchema, photoCaptionSchema, photoOrderSchema, sitePostInputSchema } from "@chaski/contracts";
+import { institutionInputSchema, photoCaptionSchema, photoOrderSchema, photoPlaceSchema, sitePostInputSchema } from "@chaski/contracts";
 import { z } from "zod";
 import { DomainError } from "../../../domain/errors";
 import { imageLimit, sendFile } from "../files";
@@ -24,14 +24,15 @@ panel.delete("/admin/institutions/:id", need("catalog:write"), async (c) => {
 panel.get("/admin/stats", need("users:manage"), async (c) => c.json(await c.get("s").stats.overview(new Date())));
 
 /* ── Portada ── */
-panel.get("/site/photos", async (c) => c.json(await c.get("s").site.list()));
+const place = (v: string | undefined) => photoPlaceSchema.catch("portada").parse(v);
+panel.get("/site/photos", async (c) => c.json(await c.get("s").site.list(place(c.req.query("place")))));
 panel.get("/files/site/:id/:file", async (c) => {
   const { id, file } = c.req.param();
   return sendFile(await c.get("s").site.read(id, file), "public, max-age=86400");
 });
 panel.post("/admin/site/photos", need("users:manage"), imageLimit, async (c) => {
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  return c.json(await c.get("s").site.add(currentUser(c).id, bytes, c.req.query("caption") ?? null), 201);
+  return c.json(await c.get("s").site.add(currentUser(c).id, bytes, c.req.query("caption") ?? null, place(c.req.query("place"))), 201);
 });
 panel.put("/admin/site/order", need("users:manage"), zValidator("json", photoOrderSchema), async (c) =>
   c.json(await c.get("s").site.reorder(c.req.valid("json").ids)),

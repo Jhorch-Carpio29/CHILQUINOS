@@ -2,6 +2,10 @@
 
 Todo está dentro de `.specify/`. La base del proyecto es la [constitución](../../memory/constitution.md).
 
+## De un vistazo
+
+[![Arquitectura general](arquitectura/arquitectura-general.png)](arquitectura/arquitectura.md)
+
 ## Flujo de Spec Kit (en este orden)
 
 | Paso | Documento | Qué responde |
@@ -20,6 +24,7 @@ Todo está dentro de `.specify/`. La base del proyecto es la [constitución](../
 
 | Documento | Qué responde |
 |---|---|
+| [arquitectura-general.png](arquitectura/arquitectura-general.png) | Todo el sistema y sus tecnologías en una imagen |
 | [arquitectura.md](arquitectura/arquitectura.md) | Diagramas, capas, flujos y seguridad |
 | [adr/](arquitectura/adr/) | Decisiones de arquitectura, una por archivo |
 

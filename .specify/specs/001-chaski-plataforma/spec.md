@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-chaski-plataforma`
 
-**Created**: 2026-12-05 · **Updated**: 2026-12-07
+**Created**: 2026-12-05 · **Updated**: 2026-12-07 (mentores y fotos del ingreso)
 
 **Status**: En producción (piloto pendiente)
 
@@ -134,6 +134,9 @@ Como joven, conozco mentores de mi tierra y les escribo por WhatsApp. Como mento
 1. **Given** un perfil de mentor nuevo o editado (o con foto nueva), **When** se guarda, **Then** queda en revisión hasta que lo apruebe un moderador
 2. **Given** una persona menor de 18 años, **When** intenta ser mentor, **Then** se rechaza
 3. **Given** un visitante o un menor sin autorización, **When** mira un mentor, **Then** no ve el número de WhatsApp
+4. **Given** un perfil en revisión, **When** moderación pide cambios, **Then** el mentor ve la observación y recibe un correo
+5. **Given** un perfil publicado, **When** moderación lo destaca, **Then** aparece primero en el listado y en el inicio
+6. **Given** varias visitas y contactos, **When** el mentor abre su perfil, **Then** ve cuántos fueron y nadie más (salvo moderación) los ve
 
 ---
 
@@ -238,6 +241,10 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 | FR-017 | Aprobar o suspender mentores; recibir y cerrar reportes |
 | FR-018 | Mostrar el contacto de un mentor solo a estudiantes autorizados |
 | FR-019 | Responder preguntas con un asistente de IA basado en el catálogo, citando fuentes |
+| FR-029 | Filtrar mentores por texto, tema, ciudad y situación, y compartir un perfil |
+| FR-030 | Pedir cambios a un mentor con una observación y avisarle por correo al aprobar, observar o suspender |
+| FR-031 | Destacar mentores publicados |
+| FR-032 | Mostrar al mentor y a moderación las visitas, los contactos y la calidad del perfil |
 
 #### Administración y contenido
 | ID | Requisito |
@@ -246,7 +253,7 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 | FR-021 | Ver el resumen: totales, registros por día, vigentes por tipo, personas por rol, próximos cierres y lo más seguido |
 | FR-022 | Cambiar roles, suspender cuentas y descargar la lista de usuarios (CSV) |
 | FR-023 | Registrar quién hizo cada cambio importante |
-| FR-024 | Gestionar las fotos de portada (subir varias, ordenar, poner texto, quitar) |
+| FR-024 | Gestionar por separado las fotos de portada y las de la pantalla de ingreso (subir varias, ordenar, poner texto, quitar) |
 | FR-025 | Publicar, editar, ocultar y eliminar comunicados y preguntas frecuentes |
 
 #### Interfaz

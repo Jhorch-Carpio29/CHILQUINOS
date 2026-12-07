@@ -1,6 +1,6 @@
 # Modelo de datos (D1 / SQLite)
 
-Migraciones en `apps/api/migrations/` (0001–0008). Identificadores en texto (UUID); fechas ISO-8601 UTC.
+Migraciones en `apps/api/migrations/` (0001–0009). Identificadores en texto (UUID); fechas ISO-8601 UTC.
 
 ```mermaid
 erDiagram
@@ -15,6 +15,7 @@ erDiagram
   opportunities ||--o{ follows : es_seguida
   opportunities ||--o{ notifications : genera
   mentors ||--o{ reports : recibe
+  mentors ||--o{ mentor_contacts : acumula
 ```
 
 | Tabla | Campos principales | Reglas |
@@ -27,11 +28,12 @@ erDiagram
 | `opportunities` | `kind`, `title`, `summary`, `requirements`, `institution_id`, `city`, `cost_pen_per_month`, `opens_at`, `closes_at`, `source_url`, `verified_at`, `image_key` | Fuente y verificación obligatorias |
 | `youth_profiles` | `birth_year`, `school_year`, `interests`, `monthly_budget_pen`, `wants_to_leave`, `guardian_email`, `guardian_consent_at` | Menor sin consentimiento no contacta |
 | `guardian_requests` | `token_hash`, `guardian_email`, `expires_at`, `used_at` | 7 días, un uso |
-| `mentors` | `display_name`, `situation`, `career`, `institution`, `city`, `high_school`, `graduation_year`, `story`, `real_costs`, `helps_with`, `schedule`, `languages`, `whatsapp_number`, `status` | `photo_url` quedó sin uso: la foto es la de la cuenta |
+| `mentors` | `display_name`, `situation`, `career`, `institution`, `city`, `high_school`, `graduation_year`, `story`, `real_costs`, `helps_with`, `schedule`, `languages`, `whatsapp_number`, `status`, `featured`, `review_note`, `views` | `photo_url` quedó sin uso: la foto es la de la cuenta |
+| `mentor_contacts` | `(mentor_id, user_id, day)` | Un contacto por persona, mentor y día |
 | `reports` | `mentor_id`, `reporter_id`, `reason`, `status` | Los cierra un moderador |
 | `follows` | `(user_id, opportunity_id)` | |
 | `notifications` | `milestone`, `title`, `read_at`, `emailed_at` | Única por `(user_id, opportunity_id, milestone)` |
-| `site_photos` | `image_key`, `caption`, `position` | Máximo 8 |
+| `site_photos` | `image_key`, `caption`, `position`, `place` (portada, ingreso) | Máximo 8 en portada y 4 en el ingreso |
 | `site_posts` | `kind` (aviso, faq), `title`, `body`, `audience` (todos, estudiantes, mentores), `active` | Solo el admin escribe |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `detail` | Cambios importantes |
 
@@ -52,3 +54,4 @@ erDiagram
 | 0006 | Contraseña, suspensión y fotos de portada |
 | 0007 | Situación del mentor y orden del carrusel |
 | 0008 | Comunicados y preguntas frecuentes |
+| 0009 | Mentores destacados, observaciones y cifras; fotos del ingreso |

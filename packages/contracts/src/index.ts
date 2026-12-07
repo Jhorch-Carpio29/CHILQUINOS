@@ -68,6 +68,9 @@ export type AdminUser = User & { avatarUrl: string | null; blocked: boolean };
 /* ───────── Portada ───────── */
 export const photoCaptionSchema = z.object({ caption: z.string().max(120).nullable() });
 export const photoOrderSchema = z.object({ ids: z.array(z.string()).max(20) });
+export const PHOTO_PLACES = ["portada", "ingreso"] as const;
+export const photoPlaceSchema = z.enum(PHOTO_PLACES);
+export type PhotoPlace = z.infer<typeof photoPlaceSchema>;
 
 export interface SitePhoto {
   id: string;
@@ -188,6 +191,8 @@ export const mentorSchema = z.object({
   schedule: z.string().max(200).nullable(),
   languages: z.array(z.string().max(30)).max(5),
   status: z.enum(["pendiente", "aprobado", "pausado", "suspendido"]),
+  /** Lo marca administración: aparece primero y en el inicio. */
+  featured: z.boolean(),
   /** Solo presente si el solicitante puede contactar (autenticado y con consentimiento). */
   whatsappUrl: z.string().nullable(),
   contactBlockedReason: z.string().nullable(),
@@ -195,7 +200,7 @@ export const mentorSchema = z.object({
 export type Mentor = z.infer<typeof mentorSchema>;
 
 export const mentorInputSchema = mentorSchema
-  .omit({ id: true, status: true, photoUrl: true, whatsappUrl: true, contactBlockedReason: true })
+  .omit({ id: true, status: true, featured: true, photoUrl: true, whatsappUrl: true, contactBlockedReason: true })
   .extend({
     whatsappNumber: z.string().regex(/^\+?\d{9,15}$/, "Número inválido"),
     situation: mentorSituationSchema,
@@ -204,6 +209,19 @@ export const mentorInputSchema = mentorSchema
 export type MentorInput = z.infer<typeof mentorInputSchema>;
 
 export const mentorStatusSchema = z.enum(["aprobado", "pendiente", "suspendido"]);
+export const mentorModerationSchema = z.object({
+  status: mentorStatusSchema,
+  /** Observación para el mentor (qué debe corregir o por qué se suspende). */
+  note: z.string().trim().max(500).optional(),
+});
+export const mentorFeaturedSchema = z.object({ featured: z.boolean() });
+
+/** Datos que solo ven el propio mentor y la moderación. */
+export interface MentorPrivate {
+  reviewNote: string | null;
+  views: number;
+  contacts: number;
+}
 
 export const reportSchema = z.object({
   id: z.string(),

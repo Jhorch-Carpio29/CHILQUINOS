@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { mentorInputSchema, mentorStatusSchema, profileInputSchema, reportInputSchema } from "@chaski/contracts";
+import { mentorFeaturedSchema, mentorInputSchema, mentorModerationSchema, profileInputSchema, reportInputSchema } from "@chaski/contracts";
 import { z } from "zod";
 import { DomainError, tooMany } from "../../../domain/errors";
 import { currentUser, need, type Env } from "../context";
@@ -55,6 +55,10 @@ community.post("/admin/opportunities/:id/announce", need("catalog:write"), async
 /* ── Mentores ── */
 community.get("/mentors", async (c) => c.json(await c.get("s").mentors.list()));
 community.get("/mentors/:id", async (c) => c.json(await c.get("s").mentors.get(p(c.req.param("id")), c.get("user"))));
+community.post("/mentors/:id/contact", async (c) => {
+  await c.get("s").mentors.contact(p(c.req.param("id")), currentUser(c));
+  return c.json({ ok: true });
+});
 community.get("/me/mentor", async (c) => c.json(await c.get("s").mentors.mine(currentUser(c).id)));
 community.put("/me/mentor", need("mentor:apply"), zValidator("json", mentorInputSchema), async (c) =>
   c.json(await c.get("s").mentors.saveMine(currentUser(c), c.req.valid("json"))),
@@ -72,15 +76,15 @@ community.post("/reports", need("report:create"), zValidator("json", reportInput
 
 /* ── Moderación ── */
 community.get("/admin/mentors", need("mentor:moderate"), async (c) => c.json(await c.get("s").mentors.moderationList()));
-community.put(
-  "/admin/mentors/:id/status",
-  need("mentor:moderate"),
-  zValidator("json", z.object({ status: mentorStatusSchema })),
-  async (c) => {
-    await c.get("s").mentors.moderate(currentUser(c).id, p(c.req.param("id")), c.req.valid("json").status);
-    return c.json({ ok: true });
-  },
-);
+community.put("/admin/mentors/:id/status", need("mentor:moderate"), zValidator("json", mentorModerationSchema), async (c) => {
+  const { status, note } = c.req.valid("json");
+  await c.get("s").mentors.moderate(currentUser(c).id, p(c.req.param("id")), status, note);
+  return c.json({ ok: true });
+});
+community.put("/admin/mentors/:id/featured", need("mentor:moderate"), zValidator("json", mentorFeaturedSchema), async (c) => {
+  await c.get("s").mentors.setFeatured(currentUser(c).id, p(c.req.param("id")), c.req.valid("json").featured);
+  return c.json({ ok: true });
+});
 community.post("/admin/reports/:id/close", need("report:review"), async (c) => {
   await c.get("s").mentors.closeReport(currentUser(c).id, p(c.req.param("id")));
   return c.json({ ok: true });
