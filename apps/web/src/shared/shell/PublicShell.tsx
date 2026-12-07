@@ -8,9 +8,10 @@ import { Icon, type IconName } from "../ui/Icon";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { SearchButton } from "./SearchButton";
 
-const LINKS: { to: "/" | "/convocatorias" | "/instituciones" | "/mentores" | "/ser-mentor"; label: string; icon: IconName }[] = [
+const LINKS: { to: "/" | "/cursos" | "/convocatorias" | "/instituciones" | "/mentores" | "/ser-mentor"; label: string; icon: IconName }[] = [
   { to: "/", label: "Inicio", icon: "home" },
   { to: "/convocatorias", label: "Convocatorias", icon: "calendar" },
+  { to: "/cursos", label: "Cursos", icon: "cap" },
   { to: "/instituciones", label: "Instituciones", icon: "building" },
   { to: "/mentores", label: "Mentores", icon: "users" },
   { to: "/ser-mentor", label: "Ser mentor", icon: "user" },
@@ -79,6 +80,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <nav aria-label="Explorar" className="flex flex-col gap-2">
             <p className="font-semibold text-white">Explorar</p>
             <Link to="/convocatorias" className="hover:text-white">Convocatorias y becas</Link>
+            <Link to="/cursos" className="hover:text-white">Cursos y servicios</Link>
             <Link to="/instituciones" className="hover:text-white">Instituciones</Link>
             <Link to="/mentores" className="hover:text-white">Mentores</Link>
           </nav>

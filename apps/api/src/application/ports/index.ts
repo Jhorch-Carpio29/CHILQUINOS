@@ -78,11 +78,17 @@ export interface AuditLog {
 export interface StoredFile {
   body: ReadableStream | Uint8Array;
   contentType: string;
+  /** Tamaño total del archivo. */
+  size?: number;
+  /** Trozo entregado (los videos se piden por partes). */
+  range?: { start: number; end: number };
 }
+
+export type ByteRange = { offset: number; length?: number } | { suffix: number };
 
 export interface FileStorage {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
-  get(key: string): Promise<StoredFile | null>;
+  get(key: string, range?: ByteRange): Promise<StoredFile | null>;
   delete(key: string): Promise<void>;
 }
 

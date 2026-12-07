@@ -2,11 +2,11 @@
 
 **Feature Branch**: `001-chaski-plataforma`
 
-**Created**: 2026-12-05 · **Updated**: 2026-12-07 (mentores y fotos del ingreso)
+**Created**: 2026-12-05 · **Updated**: 2026-12-07 (galería de Chilcas y cursos)
 
 **Status**: En producción (piloto pendiente)
 
-**Input**: "Plataforma web gratuita para que los jóvenes de Chilcas (La Mar, Ayacucho) sigan estudiando: registro con correo, avisos por correo, mentores con contacto por WhatsApp, asistente con IA, control total del propietario y todo en servicios gratuitos de Cloudflare."
+**Input**: "Plataforma web gratuita para que los jóvenes de Chilcas (La Mar, Ayacucho) sigan estudiando: registro con correo, avisos por correo, cursos y talleres propios, mentores con contacto por WhatsApp, asistente con IA, control total del propietario y todo en servicios gratuitos de Cloudflare."
 
 > **Chaski** (quechua, "mensajero"): quien lleva información y conecta personas.
 
@@ -16,8 +16,8 @@
 
 | Rol | Quién es | Área en la interfaz | Puede |
 |---|---|---|---|
-| Visitante | Sin cuenta | Pública (naranja) | Ver convocatorias, instituciones, mentores (sin contacto), comunicados y preguntas; usar el chat y el buscador |
-| Estudiante (`joven`) | Cursa o terminó el colegio | Estudiante (azul) | Perfil, ruta, seguir convocatorias, avisos, contactar y reportar mentores, postular como mentor |
+| Visitante | Sin cuenta | Pública (naranja) | Ver convocatorias, instituciones, mentores (sin contacto), comunicados, preguntas, galería y oferta de cursos; usar el chat y el buscador |
+| Estudiante (`joven`) | Cursa o terminó el colegio | Estudiante (azul) | Perfil, ruta, seguir convocatorias, avisos, contactar y reportar mentores, postular como mentor, inscribirse en cursos y marcar su avance |
 | Mentor (`mentor`) | Estudia o terminó una carrera | Mentor (verde) | Crear, editar y pausar su perfil público |
 | Tutor responsable | Adulto de un menor | Enlace en su correo | Autorizar el contacto con mentores (no necesita cuenta) |
 | Curador (`curador`) | Delegado | Administración (violeta) | Convocatorias e instituciones |
@@ -28,7 +28,7 @@ Al crear la cuenta se elige **"Quiero estudiar"** o **"Quiero orientar"**. Despu
 
 ## User Scenarios & Testing *(escenarios de usuario)*
 
-Ordenados por prioridad. Las once historias están implementadas.
+Ordenados por prioridad. Las trece historias están implementadas.
 
 ### User Story 1 - Explorar convocatorias (Priority: P1)
 
@@ -163,7 +163,7 @@ Como persona, pregunto a un asistente con IA que responde con datos del catálog
 
 ### User Story 9 - Fotos de portada (Priority: P2)
 
-Como administrador, subo fotos reales que se ven en el carrusel del inicio y en el ingreso.
+Como administrador, subo fotos reales que se ven en el carrusel del inicio y en el ingreso, y la imagen del logo.
 
 **Why this priority**: Hace que la plataforma se sienta de Chilcas.
 
@@ -204,6 +204,41 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 
 1. **Given** un texto sin tildes, **When** se busca, **Then** encuentra los nombres que las llevan
 
+### User Story 12 - Galería de Chilcas (Priority: P2)
+
+Como administrador, muestro fotos y videos de mi distrito en una sección propia, separada de la portada.
+
+**Why this priority**: Las fotos de la tierra no deben mezclarse con el fondo de la portada ni con el logo.
+
+**Independent Test**: Subir una foto y un enlace de YouTube en Panel → Galería de Chilcas y abrir "Nuestra tierra" en el inicio.
+
+**Acceptance Scenarios**:
+
+1. **Given** una foto, un video MP4/WebM o un enlace de YouTube, **When** el administrador lo agrega, **Then** aparece en "Nuestra tierra" y se abre en grande
+2. **Given** una foto subida como portada o como logo, **When** se abre el inicio, **Then** no aparece en "Nuestra tierra"
+3. **Given** la galería vacía, **When** entra un visitante, **Then** la sección no se muestra
+
+---
+
+### User Story 13 - Cursos, talleres y servicios (Priority: P1)
+
+Como administrador, ofrezco cursos, talleres y mis servicios con clases, diapositivas y libros, para que los jóvenes con pocos recursos se preparen.
+
+**Why this priority**: Pasa de informar sobre oportunidades a prepararlos para ganarlas.
+
+**Independent Test**: Crear un curso gratuito con un PDF, publicarlo, inscribirse como estudiante y abrir el material.
+
+**Acceptance Scenarios**:
+
+1. **Given** un curso en borrador, **When** alguien que no administra lo busca, **Then** no lo ve
+2. **Given** un material sin "muestra libre", **When** lo abre alguien sin inscripción activa, **Then** se rechaza
+3. **Given** un curso gratuito, **When** un estudiante se inscribe, **Then** queda activo al instante y puede marcar lo que ya vio
+4. **Given** un curso con precio, **When** un estudiante se inscribe, **Then** queda pendiente hasta que el administrador lo active, y entonces recibe un correo
+5. **Given** un servicio, **When** alguien lo mira, **Then** no hay inscripción: se coordina por WhatsApp
+6. **Given** un visitante o un menor sin autorización, **When** abre la oferta, **Then** no ve el número de WhatsApp
+
+---
+
 ### Edge Cases
 
 - Si Turnstile no puede comprobarse, el ingreso se rechaza.
@@ -212,6 +247,8 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 - Si la IA falla o se agota la cuota, el chat da una respuesta de respaldo.
 - Si el correo falla, la cola reintenta y el aviso sigue visible en la web.
 - Repetir el proceso diario no duplica avisos.
+- Un material de más de 40 MB o en un formato no permitido (por ejemplo HTML) se rechaza.
+- Quitar un curso o un elemento de la galería borra también sus archivos.
 
 ## Requirements *(requisitos)*
 
@@ -266,11 +303,22 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 | FR-024 | Gestionar por separado las fotos de portada, las de la pantalla de ingreso y las imágenes del logo (subir varias, ordenar, quitar; texto en portada e ingreso). El carrusel y el logo cambian solos |
 | FR-025 | Publicar, editar, ocultar y eliminar comunicados y preguntas frecuentes |
 
+#### Galería y cursos
+| ID | Requisito |
+|---|---|
+| FR-037 | Gestionar una galería del distrito, separada de la portada: fotos (2 MB), videos MP4/WebM (40 MB) y enlaces de YouTube, hasta 40, con texto y orden |
+| FR-038 | Crear, editar, publicar, destacar y eliminar cursos, talleres y servicios, con portada, precio (vacío es gratis), modalidad, horario y WhatsApp |
+| FR-039 | Cargar materiales por unidad: clases en video, diapositivas, libros, documentos y enlaces; archivos de hasta 40 MB, ordenables |
+| FR-040 | Marcar materiales como muestra libre y entregar el resto solo a inscritos activos y al administrador |
+| FR-041 | Inscribirse (activa si es gratis, pendiente si tiene precio), salir, y activar o quitar inscritos desde el panel |
+| FR-042 | Mostrar el avance de cada estudiante en sus cursos |
+| FR-043 | Listar y filtrar la oferta en una página pública, en el inicio y en el buscador |
+
 #### Interfaz
 | ID | Requisito |
 |---|---|
 | FR-026 | Distinguir las áreas pública, estudiante, mentor y administración por color, nombre y menú |
-| FR-027 | Buscar convocatorias, instituciones y mentores desde cualquier pantalla, sin importar tildes |
+| FR-027 | Buscar convocatorias, instituciones, mentores y cursos desde cualquier pantalla, sin importar tildes |
 | FR-028 | Ofrecer modo claro y oscuro y funcionar en celular y computadora |
 
 ### Non-Functional Requirements *(no funcionales)*
@@ -296,10 +344,12 @@ Como persona, busco desde cualquier pantalla convocatorias, instituciones y ment
 | NFR-017 | Compatibilidad | Evolucionar sin romper clientes | API versionada `/v1`; cambios incompatibles van en `/v2` | Contrato |
 | NFR-018 | Portabilidad de datos | Sacar los datos fácilmente | SQL estándar en D1; CSV de usuarios | Panel → Usuarios |
 | NFR-019 | Privacidad: documentos | Que los papeles de un mentor no queden expuestos | Bucket privado, sin caché compartida, permiso comprobado en cada descarga, aviso de tapar el DNI | `documents.test.ts` y recorridos por rol |
+| NFR-020 | Seguridad: material de cursos | Que lo reservado no se descargue sin permiso | Bucket privado, permiso comprobado en cada descarga, sin caché compartida | `academy.test.ts` |
+| NFR-021 | Video fluido | Poder adelantar una clase sin bajarla entera | Respuestas parciales (`Range`, 206) desde R2 | `academy.test.ts` |
 
 ### Key Entities *(entidades)*
 
-Usuario, Rol, Código de acceso, Sesión, Perfil de joven, Solicitud al tutor, Institución, Convocatoria, Mentor, Documento del mentor, Reporte, Seguimiento, Aviso, Foto de portada, Publicación (comunicado o pregunta) y Registro de actividad. Detalle en [data-model.md](data-model.md).
+Usuario, Rol, Código de acceso, Sesión, Perfil de joven, Solicitud al tutor, Institución, Convocatoria, Mentor, Documento del mentor, Reporte, Seguimiento, Aviso, Foto de portada, Elemento de galería, Curso, Material, Inscripción, Publicación (comunicado o pregunta) y Registro de actividad. Detalle en [data-model.md](data-model.md).
 
 ## Success Criteria *(criterios de éxito)*
 
@@ -319,5 +369,8 @@ Usuario, Rol, Código de acceso, Sesión, Perfil de joven, Solicitud al tutor, I
 
 - El catálogo lo carga el administrador o un curador; no se copia de redes sociales.
 - El contacto es por enlace `wa.me`; no se usa la API de WhatsApp.
+- Los cursos con precio se coordinan y cobran fuera de la plataforma.
+- Videos de más de 40 MB van a YouTube y se pegan como enlace.
+- El administrador solo publica material propio, libre o con permiso de su autor.
 - Gmail por Apps Script permite unos 100 correos al día.
-- **Fuera de alcance**: pagos, mensajería propia, notificaciones push, modo sin conexión y tutorías con IA.
+- **Fuera de alcance**: pagos en línea, certificados, exámenes en línea, mensajería propia, notificaciones push, modo sin conexión y tutorías con IA.

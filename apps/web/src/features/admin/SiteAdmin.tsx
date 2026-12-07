@@ -9,9 +9,15 @@ import { useFeedback } from "../../shared/ui/feedback";
 import { useUploadPhotos } from "./useUploadPhotos";
 
 const PLACES: Record<PhotoPlace, { label: string; key: string; max: number; list: typeof api.sitePhotos; preview: string; empty: string }> = {
-  portada: { label: "Inicio (portada)", key: "site-photos", max: 8, list: api.sitePhotos, preview: "Así se ve el carrusel del inicio", empty: "Aún no hay fotos: en el inicio se muestra un paisaje dibujado." },
+  portada: { label: "Foto grande del inicio", key: "site-photos", max: 8, list: api.sitePhotos, preview: "Así se ve el carrusel del inicio", empty: "Aún no hay fotos: en el inicio se muestra un paisaje dibujado." },
   ingreso: { label: "Pantalla de ingreso", key: "login-photos", max: 4, list: api.loginPhotos, preview: "Así se ve junto al formulario de ingreso", empty: "Aún no subiste fotos para el ingreso: mientras tanto se usan las de la portada." },
-  logo: { label: "Logo de Chaski", key: "logo-photos", max: 4, list: api.logoPhotos, preview: "Así se ve junto al nombre", empty: "Aún no subiste una imagen: se muestra el dibujo de los cerros." },
+  logo: { label: "Logo (icono pequeño)", key: "logo-photos", max: 4, list: api.logoPhotos, preview: "Así se ve junto al nombre", empty: "Aún no subiste una imagen: se muestra el dibujo de los cerros." },
+};
+
+const WHERE: Record<PhotoPlace, string> = {
+  portada: "La foto grande de fondo al abrir la página.",
+  ingreso: "La foto al lado del formulario para entrar.",
+  logo: "El cuadrito pequeño junto al nombre Chaski, arriba.",
 };
 
 function PhotoRow({ photo, position, total, queryKey, square, onMove }: { photo: SitePhoto; position: number; total: number; queryKey: string; square: boolean; onMove: (step: number) => void }) {
@@ -47,10 +53,11 @@ export function SiteAdmin() {
   const [place, setPlace] = useState<PhotoPlace>("portada");
   return (
     <div className="space-y-6">
-      <div role="group" aria-label="Dónde se ven las fotos" className="inline-flex flex-wrap gap-1 rounded-2xl bg-stone-100 p-1">
+      <div role="group" aria-label="Dónde se ven las fotos" className="grid gap-3 sm:grid-cols-3">
         {(Object.keys(PLACES) as PhotoPlace[]).map((p) => (
-          <button key={p} type="button" aria-pressed={place === p} onClick={() => setPlace(p)} className={`cursor-pointer rounded-xl px-4 py-2 text-sm font-bold ${place === p ? "bg-white text-clay shadow-sm" : "text-stone-600"}`}>
-            {PLACES[p].label}
+          <button key={p} type="button" aria-pressed={place === p} onClick={() => setPlace(p)} className={`cursor-pointer rounded-2xl border-2 p-4 text-left transition ${place === p ? "border-clay bg-clay-soft" : "border-stone-200 hover:border-clay/50"}`}>
+            <span className="flex items-center justify-between gap-2 font-bold">{PLACES[p].label}{place === p && <Icon name="check" className="h-4 w-4 text-clay" />}</span>
+            <span className="mt-1 block text-sm text-stone-600">{WHERE[p]}</span>
           </button>
         ))}
       </div>

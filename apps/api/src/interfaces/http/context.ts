@@ -10,6 +10,8 @@ import type { ProfileService } from "../../application/use-cases/profile";
 import type { CoverService } from "../../application/use-cases/covers";
 import type { InstitutionService } from "../../application/use-cases/institutions";
 import type { SiteService } from "../../application/use-cases/site";
+import type { GalleryService } from "../../application/use-cases/gallery";
+import type { CourseService } from "../../application/use-cases/courses";
 import type { ContentService } from "../../application/use-cases/content";
 import type { AuditLog, AuditReader, BotVerifier, RateLimiter, StatsReader, UserRecord, UserRepository } from "../../application/ports";
 import { forbidden, unauthorized } from "../../domain/errors";
@@ -23,6 +25,8 @@ export interface Services {
   institutions: InstitutionService;
   stats: StatsReader;
   site: SiteService;
+  gallery: GalleryService;
+  courses: CourseService;
   content: ContentService;
   bots: BotVerifier;
   turnstileSiteKey: string | null;

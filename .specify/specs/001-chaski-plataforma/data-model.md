@@ -1,6 +1,6 @@
 # Modelo de datos (D1 / SQLite)
 
-Migraciones en `apps/api/migrations/` (0001–0010). Identificadores en texto (UUID); fechas ISO-8601 UTC.
+Migraciones en `apps/api/migrations/` (0001–0011). Identificadores en texto (UUID); fechas ISO-8601 UTC.
 
 ```mermaid
 erDiagram
@@ -17,6 +17,11 @@ erDiagram
   mentors ||--o{ reports : recibe
   mentors ||--o{ mentor_contacts : acumula
   mentors ||--o{ mentor_documents : sube
+  courses ||--o{ course_materials : contiene
+  courses ||--o{ enrollments : recibe
+  users ||--o{ enrollments : se_inscribe
+  course_materials ||--o{ material_progress : se_marca
+  users ||--o{ material_progress : avanza
 ```
 
 | Tabla | Campos principales | Reglas |
@@ -36,11 +41,16 @@ erDiagram
 | `follows` | `(user_id, opportunity_id)` | |
 | `notifications` | `milestone`, `title`, `read_at`, `emailed_at` | Única por `(user_id, opportunity_id, milestone)` |
 | `site_photos` | `image_key`, `caption`, `position`, `place` (portada, ingreso, logo) | Máximo 8 en portada, 4 en el ingreso y 4 de logo |
+| `gallery_items` | `kind` (foto, video, youtube), `file_key` o `video_id`, `caption`, `position` | Máximo 40 |
+| `courses` | `kind` (curso, taller, servicio), `title`, `summary`, `description`, `category`, `level`, `modality`, `schedule`, `starts_on`, `price`, `instructor`, `whatsapp_number`, `learnings` (JSON), `published`, `featured`, `cover_key` | `price` vacío significa gratis |
+| `course_materials` | `course_id`, `section`, `title`, `kind` (video, presentacion, libro, documento, enlace), `free`, `url` o `file_key`, `file_name`, `size`, `position` | `free` es la muestra libre |
+| `enrollments` | `(course_id, user_id)`, `status` (activa, pendiente) | Un servicio no admite inscripción |
+| `material_progress` | `(material_id, user_id)` | Lo que el estudiante marcó como visto |
 | `site_posts` | `kind` (aviso, faq), `title`, `body`, `audience` (todos, estudiantes, mentores), `active` | Solo el admin escribe |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `detail` | Cambios importantes |
 
 ## Archivos en R2 (`chaski-files`)
-`avatars/{usuario}/…` (privadas), `covers/{convocatoria}/…` y `site/{foto}/…` (públicas a través del API) y `mentor-docs/{mentor}/…` (privados: se comprueba el permiso en cada descarga).
+`avatars/{usuario}/…` (privadas), `covers/{convocatoria}/…`, `site/{foto}/…`, `gallery/{elemento}/…` y la portada de cada curso en `courses/{curso}/…` (públicas a través del API), los materiales de cursos (privados salvo la muestra libre) y `mentor-docs/{mentor}/…` (privados: se comprueba el permiso en cada descarga).
 
 ## Estados del mentor
 `pendiente` → `aprobado` ⇄ `pausado` (decide el mentor) · `suspendido` (decide el moderador). Solo `aprobado` aparece en el sitio.
@@ -58,3 +68,4 @@ erDiagram
 | 0008 | Comunicados y preguntas frecuentes |
 | 0009 | Mentores destacados, observaciones y cifras; fotos del ingreso |
 | 0010 | Trayectoria y documentos del mentor |
+| 0011 | Galería del distrito, cursos, materiales, inscripciones y avance |

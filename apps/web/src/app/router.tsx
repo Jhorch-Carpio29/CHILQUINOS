@@ -14,6 +14,8 @@ import { AdminPage } from "../features/admin/AdminPage";
 import { AccountPage } from "../features/account/AccountPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { InstitutionsPage } from "../features/institutions/InstitutionsPage";
+import { CoursesPage } from "../features/courses/CoursesPage";
+import { CourseDetailPage } from "../features/courses/CourseDetailPage";
 import { ADMIN_TABS, type AdminTab } from "../features/admin/tabs";
 
 const root = createRootRoute({ component: Layout });
@@ -56,6 +58,8 @@ const routeTree = root.addChildren([
   catalogRoute,
   r("/convocatorias/$id", CatalogDetail),
   loginRoute,
+  r("/cursos", CoursesPage),
+  r("/cursos/$id", CourseDetailPage),
   r("/mentores", MentorList),
   r("/mentores/$id", MentorDetail),
   r("/ser-mentor", BecomeMentorPage),

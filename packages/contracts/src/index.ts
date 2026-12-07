@@ -373,3 +373,89 @@ export interface Stats {
 /* ───────── Utilidades ───────── */
 export const listResponse = <T extends z.ZodType>(item: T) =>
   z.object({ items: z.array(item), total: z.number().int().nonnegative() });
+
+/* ── Galería de Chilcas ── */
+export const GALLERY_KINDS = ["foto", "video", "youtube"] as const;
+export type GalleryKind = (typeof GALLERY_KINDS)[number];
+export interface GalleryItem {
+  id: string;
+  kind: GalleryKind;
+  caption: string | null;
+  /** Archivo del API o, en YouTube, la dirección para incrustar. */
+  url: string;
+  /** Miniatura (solo YouTube). */
+  poster: string | null;
+}
+export const galleryLinkSchema = z.object({ url: z.url({ protocol: /^https$/ }).max(300), caption: z.string().trim().max(120).nullable() });
+export const orderSchema = z.object({ ids: z.array(z.string()).max(200) });
+
+/* ── Cursos, talleres y servicios ── */
+export const COURSE_KINDS = ["curso", "taller", "servicio"] as const;
+export type CourseKind = (typeof COURSE_KINDS)[number];
+export const COURSE_MODALITIES = ["virtual", "presencial", "mixto"] as const;
+export const courseInputSchema = z.object({
+  kind: z.enum(COURSE_KINDS),
+  title: z.string().trim().min(3).max(120),
+  summary: z.string().trim().max(220),
+  description: z.string().trim().max(6000),
+  category: z.string().trim().max(60),
+  level: z.string().trim().max(60),
+  modality: z.enum(COURSE_MODALITIES),
+  schedule: z.string().trim().max(160),
+  startsOn: z.iso.date().nullable(),
+  /** Texto libre; vacío significa gratis. El pago, si lo hay, se acuerda fuera de la plataforma. */
+  price: z.string().trim().max(40),
+  instructor: z.string().trim().max(100),
+  whatsappNumber: z.union([z.literal(""), z.string().regex(/^\+\d{8,15}$/, "Usa el formato +51999999999")]),
+  learnings: z.array(z.string().trim().min(1).max(160)).max(12),
+  published: z.boolean(),
+  featured: z.boolean(),
+});
+export type CourseInput = z.infer<typeof courseInputSchema>;
+
+export const MATERIAL_KINDS = ["video", "presentacion", "libro", "documento", "enlace"] as const;
+export type MaterialKind = (typeof MATERIAL_KINDS)[number];
+export const materialInputSchema = z.object({
+  section: z.string().trim().max(80),
+  title: z.string().trim().min(2).max(120),
+  kind: z.enum(MATERIAL_KINDS),
+  description: z.string().trim().max(500),
+  /** Muestra libre: se abre sin inscribirse. */
+  free: z.boolean(),
+  /** Enlace externo (YouTube, Drive…); vacío si es un archivo subido. */
+  url: secureUrl,
+});
+export type MaterialInput = z.infer<typeof materialInputSchema>;
+
+export type Course = Omit<CourseInput, "whatsappNumber"> & { id: string; coverUrl: string | null; materials: number };
+export interface Material {
+  id: string;
+  section: string;
+  title: string;
+  kind: MaterialKind;
+  description: string;
+  free: boolean;
+  /** Tamaño del archivo; 0 si es un enlace. */
+  size: number;
+  isFile: boolean;
+  /** null: hay que inscribirse para abrirlo. */
+  url: string | null;
+  done: boolean;
+}
+export type EnrollmentStatus = "activa" | "pendiente";
+export type CourseDetail = Course & {
+  items: Material[];
+  enrollment: EnrollmentStatus | null;
+  whatsappUrl: string | null;
+  contactBlockedReason: string | null;
+};
+export type AdminCourse = Course & { whatsappNumber: string; active: number; pending: number };
+export interface Enrollee {
+  userId: string;
+  name: string | null;
+  email: string;
+  status: EnrollmentStatus;
+  createdAt: string;
+  done: number;
+}
+export type MyCourse = Course & { enrollment: EnrollmentStatus; done: number };

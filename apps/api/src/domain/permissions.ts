@@ -9,6 +9,7 @@ export const PERMISSIONS = [
   "report:create",
   "report:review",
   "users:manage",
+  "courses:write",
   "audit:read",
   "chat:use",
 ] as const;

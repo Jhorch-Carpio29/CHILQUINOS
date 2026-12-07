@@ -14,7 +14,7 @@ Plataforma web gratuita con catálogo verificado, ruta personal, avisos, mentore
 
 **Primary Dependencies**: Hono y Zod (API); React, Vite, Tailwind CSS, TanStack Router y Query (web)
 
-**Storage**: D1 (SQL sin ORM), R2 (fotos y afiches, privado), KV (límites de intentos)
+**Storage**: D1 (SQL sin ORM), R2 (fotos, videos, material de cursos y documentos; privado), KV (límites de intentos)
 
 **Testing**: Vitest con dobles en memoria y recorridos de extremo a extremo contra `wrangler dev`
 

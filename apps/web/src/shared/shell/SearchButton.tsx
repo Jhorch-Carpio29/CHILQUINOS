@@ -6,13 +6,15 @@ import { Icon, type IconName } from "../ui/Icon";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-interface Hit { key: string; icon: IconName; title: string; hint: string; to: "/convocatorias/$id" | "/mentores/$id" | "/instituciones"; id?: string }
+interface Hit { key: string; icon: IconName; title: string; hint: string; to: "/convocatorias/$id" | "/mentores/$id" | "/cursos/$id" | "/instituciones"; id?: string }
 
 function Results({ term, close }: { term: string; close: () => void }) {
   const opportunities = useQuery({ queryKey: ["opportunities", "home"], queryFn: () => api.opportunities({}) });
   const institutions = useQuery({ queryKey: ["institutions"], queryFn: api.institutions });
   const mentors = useQuery({ queryKey: ["mentors"], queryFn: api.mentors });
+  const courses = useQuery({ queryKey: ["courses"], queryFn: api.courses });
   const all: (Hit & { text: string })[] = [
+    ...(courses.data?.items ?? []).map((c) => ({ key: c.id, icon: "cap" as const, title: c.title, hint: "Curso o servicio", to: "/cursos/$id" as const, id: c.id, text: `${c.title} ${c.summary} ${c.category}` })),
     ...(opportunities.data?.items ?? []).map((o) => ({ key: o.id, icon: "calendar" as const, title: o.title, hint: "Convocatoria", to: "/convocatorias/$id" as const, id: o.id, text: `${o.title} ${o.summary ?? ""} ${o.city ?? ""}` })),
     ...(institutions.data?.items ?? []).map((i) => ({ key: i.id, icon: "building" as const, title: i.name, hint: "Institución", to: "/instituciones" as const, text: `${i.name} ${i.city ?? ""}` })),
     ...(mentors.data?.items ?? []).map((m) => ({ key: m.id, icon: "users" as const, title: m.displayName, hint: `Mentor · ${m.career}`, to: "/mentores/$id" as const, id: m.id, text: `${m.displayName} ${m.career} ${m.institution}` })),
@@ -38,7 +40,7 @@ function Results({ term, close }: { term: string; close: () => void }) {
   );
 }
 
-/** Buscador general: convocatorias, instituciones y mentores. */
+/** Buscador general: cursos, convocatorias, instituciones y mentores. */
 export function SearchButton() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -51,7 +53,7 @@ export function SearchButton() {
       <dialog ref={dialog} onClose={() => setOpen(false)} onClick={(e) => e.target === dialog.current && close()} className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-1.5rem))] rounded-2xl border border-stone-200 p-0 shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm">
         <div className="flex items-center gap-3 border-b border-stone-200 px-4">
           <Icon name="search" className="h-5 w-5 text-stone-400" />
-          <input aria-label="Qué buscas" autoFocus className="w-full bg-transparent py-4 text-sm outline-none" placeholder="Beca, carrera, instituto, mentor…" value={term} onChange={(e) => setTerm(e.target.value)} />
+          <input aria-label="Qué buscas" autoFocus className="w-full bg-transparent py-4 text-sm outline-none" placeholder="Curso, beca, carrera, instituto, mentor…" value={term} onChange={(e) => setTerm(e.target.value)} />
           <button type="button" aria-label="Cerrar buscador" onClick={close} className="cursor-pointer text-stone-500"><Icon name="close" /></button>
         </div>
         {open && <Results term={term} close={close} />}

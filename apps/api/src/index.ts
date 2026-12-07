@@ -4,6 +4,9 @@ import { AuthService } from "./application/use-cases/auth";
 import { CatalogService } from "./application/use-cases/catalog";
 import { InstitutionService } from "./application/use-cases/institutions";
 import { SiteService } from "./application/use-cases/site";
+import { GalleryService } from "./application/use-cases/gallery";
+import { CourseService } from "./application/use-cases/courses";
+import { D1CourseRepository, D1GalleryRepository } from "./infrastructure/d1-academy";
 import { ContentService } from "./application/use-cases/content";
 import { Turnstile } from "./infrastructure/turnstile";
 import { pbkdf2Passwords } from "./infrastructure/password";
@@ -92,6 +95,8 @@ function compose(env: Bindings): Services {
     institutions: new InstitutionService(new D1InstitutionRepository(env.DB), webHasher, audit),
     stats: new D1StatsReader(env.DB),
     site: new SiteService(new D1SitePhotoRepository(env.DB), files, webHasher, audit),
+    gallery: new GalleryService(new D1GalleryRepository(env.DB), files, clock, webHasher, audit),
+    courses: new CourseService(new D1CourseRepository(env.DB), profileRepo, users, files, clock, webHasher, audit, mailer, env.APP_ORIGIN),
     content: new ContentService(new D1PostRepository(env.DB), clock, webHasher, audit),
     bots: new Turnstile(
       env.TURNSTILE_SECRET,

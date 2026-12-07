@@ -11,13 +11,13 @@ import { ThemeToggle } from "../ui/ThemeToggle";
 import { Bell, useUnread } from "./Bell";
 import { SearchButton } from "./SearchButton";
 
-type Target = "/inicio" | "/mi-ruta" | "/avisos" | "/ser-mentor" | "/convocatorias" | "/instituciones" | "/mentores" | "/perfil" | "/admin" | "/";
+type Target = "/cursos" | "/inicio" | "/mi-ruta" | "/avisos" | "/ser-mentor" | "/convocatorias" | "/instituciones" | "/mentores" | "/perfil" | "/admin" | "/";
 interface Item { to: Target; label: string; icon: IconName; tab?: AdminTab; badge?: number }
 interface Group { title: string; items: Item[] }
 
 const TITLES: Record<string, string> = {
   "/inicio": "Inicio", "/mi-ruta": "Mi ruta", "/avisos": "Mis avisos", "/ser-mentor": "Mi perfil de mentor",
-  "/convocatorias": "Convocatorias", "/instituciones": "Instituciones", "/mentores": "Mentores", "/perfil": "Mi cuenta",
+  "/cursos": "Cursos y talleres", "/convocatorias": "Convocatorias", "/instituciones": "Instituciones", "/mentores": "Mentores", "/perfil": "Mi cuenta",
 };
 
 function useGroups(area: Area): Group[] {
@@ -48,6 +48,7 @@ function useGroups(area: Area): Group[] {
     {
       title: "Explorar",
       items: [
+        { to: "/cursos", label: "Cursos y talleres", icon: "cap" },
         { to: "/convocatorias", label: "Convocatorias", icon: "calendar" },
         { to: "/instituciones", label: "Instituciones", icon: "building" },
         { to: "/mentores", label: "Mentores", icon: "users" },
@@ -74,7 +75,7 @@ export function AppShell({ area, children }: { area: Area; children: ReactNode }
   const groups = useGroups(area);
   const info = AREA_INFO[area];
   const currentTab = path === "/admin" ? (search.seccion ?? ADMIN_TABS.find((id) => hasRole(...TAB_INFO[id].roles))) : undefined;
-  const title = currentTab ? TAB_INFO[currentTab].label : (TITLES[path] ?? (path.startsWith("/mentores/") ? "Mentor" : path.startsWith("/convocatorias/") ? "Convocatoria" : "Chaski"));
+  const title = currentTab ? TAB_INFO[currentTab].label : (TITLES[path] ?? (path.startsWith("/mentores/") ? "Mentor" : path.startsWith("/cursos/") ? "Curso" : path.startsWith("/convocatorias/") ? "Convocatoria" : "Chaski"));
   useEffect(() => setOpen(false), [path, search.seccion]);
 
   const item = (i: Item) => {

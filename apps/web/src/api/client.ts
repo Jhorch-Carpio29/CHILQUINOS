@@ -2,6 +2,14 @@ import type {
   AuditEntry,
   Account,
   AccountInput,
+  AdminCourse,
+  Course,
+  CourseDetail,
+  CourseInput,
+  Enrollee,
+  GalleryItem,
+  MaterialInput,
+  MyCourse,
   DocumentInput,
   DocumentReview,
   AdminUser,
@@ -106,6 +114,41 @@ export const api = {
   shareDocument: ({ id, shared }: { id: string; shared: boolean }) => send<{ mentor: MyMentor }>("PUT", `/me/mentor/documents/${id}`, { shared }),
   removeDocument: (id: string) => send<{ mentor: MyMentor }>("DELETE", `/me/mentor/documents/${id}`),
   reviewDocument: ({ id, ...review }: DocumentReview & { id: string }) => send<{ ok: true }>("PUT", `/admin/mentor-documents/${id}`, review),
+  gallery: () => request<{ items: GalleryItem[] }>("/gallery"),
+  addGalleryFile: async (file: File) => {
+    const body: Blob = file.type.startsWith("image/") ? await toFittedJpeg(file, 1600) : file;
+    return request<{ items: GalleryItem[] }>("/admin/gallery", { method: "POST", body, headers: { "Content-Type": body.type || "application/octet-stream" } });
+  },
+  addGalleryLink: (b: { url: string; caption: string | null }) => send<{ items: GalleryItem[] }>("POST", "/admin/gallery/links", b),
+  captionGallery: ({ id, caption }: { id: string; caption: string | null }) => send<{ items: GalleryItem[] }>("PUT", `/admin/gallery/${id}`, { caption }),
+  orderGallery: (ids: string[]) => send<{ items: GalleryItem[] }>("PUT", "/admin/gallery-order", { ids }),
+  removeGallery: (id: string) => send<void>("DELETE", `/admin/gallery/${id}`),
+
+  courses: () => request<{ items: Course[]; total: number }>("/courses"),
+  course: (id: string) => request<CourseDetail>(`/courses/${id}`),
+  enroll: (id: string) => send<CourseDetail>("POST", `/courses/${id}/enroll`),
+  leaveCourse: (id: string) => send<void>("DELETE", `/courses/${id}/enroll`),
+  setDone: ({ id, done }: { id: string; done: boolean }) => send<{ ok: true }>("PUT", `/materials/${id}/done`, { done }),
+  myCourses: () => request<{ items: MyCourse[] }>("/me/courses"),
+  adminCourses: () => request<{ items: AdminCourse[] }>("/admin/courses"),
+  saveCourse: ({ id, body }: { id: string | null; body: CourseInput }) =>
+    id ? send<{ id: string }>("PUT", `/admin/courses/${id}`, body) : send<{ id: string }>("POST", "/admin/courses", body),
+  removeCourse: (id: string) => send<void>("DELETE", `/admin/courses/${id}`),
+  courseCover: async ({ id, file }: { id: string; file: File }) =>
+    request<{ ok: true }>(`/admin/courses/${id}/cover`, { method: "PUT", body: await toFittedJpeg(file, 1400), headers: { "Content-Type": "image/jpeg" } }),
+  addMaterialLink: ({ courseId, body }: { courseId: string; body: MaterialInput }) => send<{ ok: true }>("POST", `/admin/courses/${courseId}/materials`, body),
+  addMaterialFile: ({ courseId, file, body }: { courseId: string; file: File; body: MaterialInput }) => {
+    const { url: _url, ...info } = body;
+    return request<{ ok: true }>(`/admin/courses/${courseId}/files${qs({ ...info, name: file.name })}`, {
+      method: "POST", body: file, headers: { "Content-Type": file.type || "application/octet-stream" },
+    });
+  },
+  removeMaterial: (id: string) => send<void>("DELETE", `/admin/materials/${id}`),
+  orderMaterials: ({ courseId, ids }: { courseId: string; ids: string[] }) => send<{ ok: true }>("PUT", `/admin/courses/${courseId}/order`, { ids }),
+  enrollees: (courseId: string) => request<{ items: Enrollee[] }>(`/admin/courses/${courseId}/enrollments`),
+  activateEnrollee: ({ courseId, userId }: { courseId: string; userId: string }) => send<{ ok: true }>("PUT", `/admin/courses/${courseId}/enrollments/${userId}`),
+  removeEnrollee: ({ courseId, userId }: { courseId: string; userId: string }) => send<void>("DELETE", `/admin/courses/${courseId}/enrollments/${userId}`),
+
   contactMentor: (id: string) => send<{ ok: true }>("POST", `/mentors/${id}/contact`),
   closeReport: (id: string) => send<{ ok: true }>("POST", `/admin/reports/${id}/close`),
 

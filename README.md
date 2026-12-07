@@ -1,6 +1,6 @@
 # Chaski
 
-Plataforma web gratuita que orienta a los jóvenes de **Chilcas (La Mar, Ayacucho)** para seguir estudiando: catálogo verificado de becas y convocatorias, mentores paisanos y un asistente con IA. Construida sobre Cloudflare.
+Plataforma web gratuita que orienta a los jóvenes de **Chilcas (La Mar, Ayacucho)** para seguir estudiando: catálogo verificado de becas y convocatorias, mentores paisanos, cursos y talleres con clases, diapositivas y libros, galería del distrito y un asistente con IA. Construida sobre Cloudflare.
 
 Sitio: https://chaski-web.chaski-chilcas.workers.dev
 

@@ -27,6 +27,10 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `GET /mentors`, `GET /mentors/{id}` | Mentores aprobados, destacados primero; el contacto solo para estudiantes autorizados. El dueño y la moderación ven la vista previa. `verifiedStudies` es público; `documents` y los enlaces solo llegan a quien puede contactar |
 | `GET /site/photos?place=` | Fotos de `portada` (por defecto), de `ingreso` o del `logo` |
 | `GET /site/posts` | Comunicados y preguntas visibles para quien consulta |
+| `GET /gallery`; `GET /files/gallery/{id}/{archivo}` | Galería de Chilcas; los videos admiten `Range` |
+| `GET /courses`, `GET /courses/{id}` | Oferta publicada. En el detalle, `url` es `null` en lo reservado; el WhatsApp solo llega a quien puede contactar |
+| `GET /files/courses/{id}/{archivo}` | Portada de un curso |
+| `GET /files/materials/{id}` | Muestra libre para cualquiera; el resto solo para inscritos activos y administrador. Admite `Range` |
 | `GET /files/covers/{id}/{archivo}`, `GET /files/site/{id}/{archivo}` | Imágenes públicas |
 | `GET /files/avatars/{usuario}/{archivo}` | Foto de cuenta, según la regla de ADR 0003 |
 | `POST /chat` | Asistente (30/h con sesión, 8/h sin ella) |
@@ -46,6 +50,9 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `POST /me/mentor/documents?kind=&title=&shared=` (`mentor:apply`) | Sube un PDF (5 MB) o imagen (2 MB) como cuerpo; 6 como máximo, 12 subidas/h |
 | `PUT /me/mentor/documents/{id}` (`shared`); `DELETE` | Compartir o quitar un documento propio |
 | `GET /files/mentor-docs/{id}` | Dueño y moderación; los demás solo si está compartido, verificado y pueden contactar (`404` si no) |
+| `POST`, `DELETE /courses/{id}/enroll` | Inscribirse (30/h) o salir. Devuelve `activa` o `pendiente`; un servicio responde `409` |
+| `PUT /materials/{id}/done` (`done`) | Marcar un material como visto |
+| `GET /me/courses` | Mis cursos y avance |
 | `POST /reports` (`report:create`) | Reportar un mentor (5/h) |
 | `POST /mentors/{id}/contact` | Registra que se abrió el WhatsApp (`403` si no puede contactar) |
 
@@ -63,6 +70,11 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `GET /admin/users`; `PUT /admin/users/{id}/roles`; `PUT /admin/users/{id}/blocked` | `users:manage` |
 | `POST /admin/site/photos?caption=&place=`; `PUT`, `DELETE /admin/site/photos/{id}`; `PUT /admin/site/order` | `users:manage` |
 | `GET`, `POST /admin/site/posts`; `PUT`, `DELETE /admin/site/posts/{id}` | `users:manage` |
+| `POST /admin/gallery?caption=` (binario); `POST /admin/gallery/links`; `PUT`, `DELETE /admin/gallery/{id}`; `PUT /admin/gallery-order` | `users:manage` |
+| `GET`, `POST /admin/courses`; `PUT`, `DELETE /admin/courses/{id}`; `PUT /admin/courses/{id}/cover` | `courses:write` |
+| `POST /admin/courses/{id}/materials` (enlace); `POST /admin/courses/{id}/files?name=&title=&kind=&section=&free=&description=` (binario ≤ 40 MB) | `courses:write` |
+| `PUT`, `DELETE /admin/materials/{id}`; `PUT /admin/courses/{id}/order` | `courses:write` |
+| `GET /admin/courses/{id}/enrollments`; `PUT` (activar), `DELETE /admin/courses/{id}/enrollments/{usuario}` | `courses:write` |
 | `GET /admin/activity` | `audit:read` |
 
 Compatibilidad: un cambio incompatible exige `/v2`. Todo cambio de ruta actualiza este archivo y `packages/contracts`.

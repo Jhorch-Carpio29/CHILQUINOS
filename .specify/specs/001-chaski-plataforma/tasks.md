@@ -130,6 +130,15 @@ Web app: `apps/api/src/`, `apps/web/src/`, `packages/contracts/`, pruebas en `ap
 - [x] T081 [US9] Imagen propia (o varias que rotan) para el logo desde el panel
 - [x] T082 [US9] El carrusel del inicio avanza aunque el puntero esté encima
 
+## Fase 15 — Galería de Chilcas y cursos (US12, US13)
+- [x] T083 Migración 0011, contratos y reglas de archivos grandes (`apps/api`)
+- [x] T084 [US12] Galería del distrito con fotos, videos y YouTube, aparte de la portada
+- [x] T085 [US13] API de cursos, materiales, inscripciones y avance con pruebas
+- [x] T086 [US13] Panel de cursos: datos, materiales e inscritos
+- [x] T087 [US13] Oferta pública, detalle del curso, inicio y buscador
+- [x] T088 [US9] Destinos de las imágenes explicados en el panel y logo movido a su lugar
+- [x] T089 Documentación y ADR 0009
+
 ## Pendiente
 - [ ] Piloto en Chilcas · Notificaciones push · Linter · Recorridos de extremo a extremo en CI
 

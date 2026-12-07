@@ -15,6 +15,8 @@ import { StatCard, type Tone } from "../shared/ui/StatCard";
 import { OpportunityCard } from "./catalog/CatalogPages";
 import { Announcements } from "./site/Announcements";
 import { useSession } from "./auth/useSession";
+import { Gallery } from "./site/Gallery";
+import { CourseCard } from "./courses/CourseCard";
 
 const DREAMS = ["enfermería", "ingeniería", "educación", "agronomía", "un oficio", "lo que sueñas"];
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -40,7 +42,7 @@ function CoverTools() {
   return (
     <div className="absolute left-4 top-4 z-20 flex flex-wrap gap-2 sm:left-8">
       <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-ink shadow-xl hover:bg-amber-50">
-        <Icon name="camera" className="h-4 w-4" /> {upload.isPending ? "Subiendo…" : "Subir fotos reales"}
+        <Icon name="camera" className="h-4 w-4" /> {upload.isPending ? "Subiendo…" : "Subir foto de portada"}
         <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={upload.isPending} onChange={(e) => { const files = [...(e.target.files ?? [])]; if (files.length) upload.mutate(files); e.target.value = ""; }} />
       </label>
       <Link to="/admin" search={{ seccion: "portada" }} className="rounded-xl bg-black/50 px-4 py-2.5 text-sm font-bold text-white backdrop-blur hover:bg-black/70">Ordenar carrusel</Link>
@@ -73,6 +75,12 @@ export function HomePage() {
   const institutions = useQuery({ queryKey: ["institutions"], queryFn: api.institutions });
   const photos = useQuery({ queryKey: ["site-photos"], queryFn: api.sitePhotos });
   const posts = useQuery({ queryKey: ["site-posts"], queryFn: api.sitePosts });
+  const courses = useQuery({ queryKey: ["courses"], queryFn: api.courses });
+  const gallery = useQuery({ queryKey: ["gallery"], queryFn: api.gallery });
+  // El listado ya llega con los destacados primero.
+  const offers = courses.data?.items.filter((c) => c.kind !== "servicio") ?? [];
+  const services = courses.data?.items.filter((c) => c.kind === "servicio") ?? [];
+  const land = gallery.data?.items ?? [];
   const faq = posts.data?.items.filter((p) => p.kind === "faq") ?? [];
   const open = list.data?.items ?? [];
   const closing = open.filter((o) => o.closesAt).slice(0, 3);
@@ -171,7 +179,7 @@ export function HomePage() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {DOORS.map((d, i) => (
             <Reveal key={d.kind} delay={i * 90}>
-              <Link to="/convocatorias" search={{ tipo: d.kind }} className={`group relative block h-full overflow-hidden rounded-3xl bg-gradient-to-br ${d.color} p-6 text-white shadow-lg transition hover:-translate-y-2 hover:shadow-2xl`}>
+              <Link {...(d.kind === "curso" ? { to: "/cursos" as const } : { to: "/convocatorias" as const, search: { tipo: d.kind } })} className={`group relative block h-full overflow-hidden rounded-3xl bg-gradient-to-br ${d.color} p-6 text-white shadow-lg transition hover:-translate-y-2 hover:shadow-2xl`}>
                 <span className="bubble -right-6 -top-6 h-24 w-24 bg-white/20" />
                 <Icon name={d.icon} className="h-10 w-10 transition group-hover:scale-125 group-hover:-rotate-6" />
                 <h3 className="mt-4 text-xl font-extrabold">{d.title}</h3>
@@ -190,6 +198,27 @@ export function HomePage() {
         </div>
       </section>
 
+      {(offers.length > 0 || hasRole("admin")) && (
+        <Reveal>
+          <SectionTitle eyebrow="Aprende con nosotros" title="Cursos y talleres para" accent="prepararte" />
+          {offers.length > 0 ? (
+            <>
+              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{offers.slice(0, 3).map((c) => <CourseCard key={c.id} course={c} />)}</div>
+              <p className="mt-6 text-center"><Link to="/cursos" className="btn">Ver toda la oferta <Icon name="arrow" className="h-4 w-4" /></Link></p>
+            </>
+          ) : (
+            <p className="mt-6 text-center"><Link to="/admin" search={{ seccion: "cursos" }} className="btn">Publicar el primer curso</Link></p>
+          )}
+        </Reveal>
+      )}
+
+      {services.length > 0 && (
+        <Reveal>
+          <SectionTitle eyebrow="También te ayudamos" title="Nuestros" accent="servicios" />
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{services.slice(0, 6).map((c) => <CourseCard key={c.id} course={c} />)}</div>
+        </Reveal>
+      )}
+
       {open.length > 0 && (
         <Reveal>
           <SectionTitle eyebrow="No se te pase la fecha" title="Convocatorias" accent="abiertas ahora" />
@@ -198,17 +227,13 @@ export function HomePage() {
         </Reveal>
       )}
 
-      {(photos.data?.items.length ?? 0) > 1 && (
+      {(land.length > 0 || hasRole("admin")) && (
         <Reveal>
           <SectionTitle eyebrow="Chilcas" title="Nuestra" accent="tierra" />
-          <div className="mt-6 grid auto-rows-48 grid-cols-2 gap-3 md:grid-cols-4">
-            {photos.data!.items.map((p, i) => (
-              <figure key={p.id} className={`group relative overflow-hidden rounded-3xl ${i === 0 ? "col-span-2 row-span-2" : ""}`}>
-                <img src={p.url} alt={p.caption ?? "Chilcas"} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-110" />
-                {p.caption && <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-8 text-sm font-semibold text-white">{p.caption}</figcaption>}
-              </figure>
-            ))}
-          </div>
+          {land.length > 0 && <div className="mt-6"><Gallery items={land} /></div>}
+          {hasRole("admin") && (
+            <p className="mt-6 text-center"><Link to="/admin" search={{ seccion: "galeria" }} className="btn-ghost"><Icon name="camera" className="h-4 w-4" /> Subir fotos y videos del distrito</Link></p>
+          )}
         </Reveal>
       )}
 

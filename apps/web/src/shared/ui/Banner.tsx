@@ -5,6 +5,7 @@ const TONES = {
   clay: "from-clay-dark via-clay to-orange-600",
   emerald: "from-emerald-900 via-emerald-700 to-teal-500",
   sky: "from-indigo-950 via-sky-800 to-cyan-600",
+  indigo: "from-indigo-950 via-indigo-700 to-fuchsia-600",
 };
 
 /** Cabecera de color de las páginas públicas: cada sección tiene el suyo. */
