@@ -42,7 +42,7 @@ export function MentorDocuments({ files, ready }: { files: MentorDocument[]; rea
         Sube tu CV y una constancia de estudios o tu título. Cuando el equipo verifique tu constancia o título, tu perfil mostrará <strong>Estudios verificados</strong>.
       </p>
       <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm">
-        Antes de subir, <strong>tapa tu DNI, dirección y teléfono</strong>. La constancia nunca se muestra a estudiantes; lo demás solo si tú lo permites y después de verificarse.
+        Antes de subir, <strong>tapa tu DNI, dirección y teléfono</strong>. La constancia nunca se muestra a estudiantes; lo demás solo si tú lo permites, con la etiqueta "Sin verificar" hasta que el equipo lo revise.
       </p>
 
       {files.length > 0 && (
@@ -85,7 +85,7 @@ export function MentorDocuments({ files, ready }: { files: MentorDocument[]; rea
           </label>
           {shareable ? (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
-              <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Mostrarlo a estudiantes autorizados cuando esté verificado
+              <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Mostrarlo a estudiantes autorizados
             </label>
           ) : <p className="text-sm text-stone-600 sm:col-span-2">Este documento es privado: solo lo ve el equipo.</p>}
           <input ref={input} type="file" className="hidden" aria-label="Archivo" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => pick(e.target.files?.[0])} />

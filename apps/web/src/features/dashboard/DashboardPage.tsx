@@ -13,14 +13,25 @@ import { SignInPrompt } from "../../shared/SignInPrompt";
 import { useSession } from "../auth/useSession";
 import { useAccount } from "../account/useAccount";
 import { FollowedList, ProfileProgress } from "./StudentExtras";
+import { CourseCard } from "../courses/CourseCard";
 
-type Target = "/mi-ruta" | "/avisos" | "/convocatorias" | "/ser-mentor";
+type Target = "/mensajes" | "/mi-ruta" | "/avisos" | "/convocatorias" | "/ser-mentor";
 
 function Stat({ to, icon, value, label, tone = "azul" }: { to: Target; icon: IconName; value: ReactNode; label: string; tone?: Tone }) {
   return (
     <Link to={to} className="transition hover:-translate-y-1">
       <StatCard icon={icon} tone={tone} value={value} label={label} />
     </Link>
+  );
+}
+
+function MyCourses() {
+  const mine = useQuery({ queryKey: ["my-courses"], queryFn: api.myCourses });
+  if (!mine.data?.items.length) return null;
+  return (
+    <Section title="Mis cursos">
+      {mine.data.items.map((c) => <CourseCard key={c.id} course={c} progress={{ done: c.done, pending: c.enrollment === "pendiente" }} />)}
+    </Section>
   );
 }
 
@@ -37,11 +48,13 @@ function StudentSection() {
   const follows = useQuery({ queryKey: ["follows"], queryFn: api.follows });
   const notes = useQuery({ queryKey: ["notifications"], queryFn: api.notifications });
   const route = useQuery({ queryKey: ["route"], queryFn: api.route });
+  const inbox = useQuery({ queryKey: ["inbox"], queryFn: api.inbox });
   return (
     <Section title="Como estudiante">
       <Stat to="/mi-ruta" icon="route" value={route.data?.items.length ?? "–"} label="Opciones en mi ruta" />
       <Stat tone="rosa" to="/avisos" icon="bell" value={notes.data?.items.filter((n) => !n.readAt).length ?? "–"} label="Avisos sin leer" />
       <Stat tone="naranja" to="/convocatorias" icon="calendar" value={follows.data?.ids.length ?? "–"} label="Convocatorias que sigo" />
+      <Stat tone="verde" to="/mensajes" icon="chat" value={inbox.data?.unread ?? "–"} label="Mensajes sin leer" />
     </Section>
   );
 }
@@ -51,6 +64,7 @@ const MENTOR_STATUS: Record<string, string> = { pendiente: "En revisión", aprob
 function MentorSection() {
   const mine = useQuery({ queryKey: ["my-mentor"], queryFn: api.myMentor });
   const status = mine.data?.mentor?.status;
+  const inbox = useQuery({ queryKey: ["inbox"], queryFn: api.inbox, refetchInterval: 30_000 });
   if (mine.data && !mine.data.mentor) {
     return (
       <Link to="/ser-mentor" className="card-link border-emerald-400">
@@ -64,6 +78,8 @@ function MentorSection() {
       <Stat tone="verde" to="/ser-mentor" icon="users" value={status ? MENTOR_STATUS[status] : "–"} label="Estado de mi perfil" />
       <Stat tone="azul" to="/ser-mentor" icon="eye" value={mine.data?.mentor?.views ?? "–"} label="Visitas a mi perfil" />
       <Stat tone="naranja" to="/ser-mentor" icon="chat" value={mine.data?.mentor?.contacts ?? "–"} label="Veces que me contactaron" />
+      <Stat tone="rosa" to="/mensajes" icon="chat" value={inbox.data?.unread ?? "–"} label="Mensajes sin leer" />
+      <Stat tone="naranja" to="/mensajes" icon="help" value={inbox.data?.questions ?? "–"} label="Preguntas por responder" />
     </Section>
   );
 }
@@ -91,6 +107,7 @@ export function DashboardPage() {
       <Announcements />
       {hasRole("joven") && account && <ProfileProgress account={account} />}
       {hasRole("joven") && <StudentSection />}
+      {hasRole("joven") && <MyCourses />}
       {hasRole("joven") && <FollowedList />}
       {hasRole("mentor") && <MentorSection />}
     </div>

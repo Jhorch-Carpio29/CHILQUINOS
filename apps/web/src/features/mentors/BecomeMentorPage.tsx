@@ -26,7 +26,7 @@ const split = (v: string, max: number) => v.split(",").map((x) => x.trim()).filt
 const BENEFITS: { icon: IconName; title: string; text: string }[] = [
   { icon: "users", title: "Orienta a tus paisanos", text: "Cuenta cómo ingresaste, cuánto cuesta de verdad y qué harías distinto." },
   { icon: "shield", title: "Con cuidado", text: "Solo mayores de edad. Cada perfil se revisa antes de publicarse." },
-  { icon: "bell", title: "A tu ritmo", text: "Te escriben por WhatsApp y puedes pausar tu perfil cuando quieras." },
+  { icon: "bell", title: "A tu ritmo", text: "Te escriben por el chat o por WhatsApp y puedes pausar tu perfil cuando quieras." },
 ];
 
 /** Lo que ve quien todavía no tiene cuenta. */

@@ -5,6 +5,7 @@ import type {
   CourseInput,
   Enrollee,
   EnrollmentStatus,
+  LibraryItem,
   Material,
   MaterialInput,
   MaterialKind,
@@ -33,6 +34,7 @@ export interface MaterialRecord {
   key: string | null;
   fileName: string | null;
   size: number;
+  opens?: number;
 }
 
 export interface CourseRepository {
@@ -55,6 +57,10 @@ export interface CourseRepository {
   unenroll(courseId: string, userId: string): Promise<void>;
   enrollees(courseId: string): Promise<Enrollee[]>;
   myCourses(userId: string): Promise<{ courseId: string; status: EnrollmentStatus; done: number }[]>;
+
+  addOpen(materialId: string): Promise<void>;
+  /** Muestras libres de cursos publicados, lo más nuevo primero. */
+  library(): Promise<(MaterialRecord & { courseTitle: string; category: string })[]>;
 
   done(courseId: string, userId: string): Promise<string[]>;
   setDone(materialId: string, userId: string, done: boolean): Promise<void>;
@@ -103,6 +109,7 @@ export class CourseService {
         isFile: !!m.key,
         url: !open ? null : m.key ? `/v1/files/materials/${m.id}` : m.url,
         done: done.has(m.id),
+        opens: manager ? (m.opens ?? 0) : 0,
       };
     });
 
@@ -117,7 +124,8 @@ export class CourseService {
         whatsappUrl = `https://wa.me/${course.whatsappNumber.slice(1)}?text=${text}`;
       }
     }
-    return { ...present(course), items, enrollment, whatsappUrl, contactBlockedReason: blocked };
+    const liveUrl = course.liveUrl && (manager || enrollment === "activa") ? course.liveUrl : null;
+    return { ...present(course), items, enrollment, whatsappUrl, contactBlockedReason: blocked, hasLive: !!course.liveUrl, liveUrl };
   }
 
   async cover(id: string, file: string) {
@@ -138,7 +146,19 @@ export class CourseService {
       (manager || (course.published && (material.free || (!!viewer && (await this.repo.enrollment(course.id, viewer.id)) === "activa"))));
     const stored = open && material.key ? await this.storage().get(material.key, range) : null;
     if (!stored) throw notFound("Archivo no encontrado");
+    // Un video llega en varios pedazos: se cuenta una vez, al pedir el comienzo.
+    if (!manager && (!range || ("offset" in range && range.offset === 0))) await this.repo.addOpen(id);
     return { stored, fileName: material!.fileName ?? "material", free: material!.free };
+  }
+
+  /** Biblioteca abierta: todo lo marcado como muestra libre. */
+  async library() {
+    const items: LibraryItem[] = (await this.repo.library()).map((m) => ({
+      id: m.id, title: m.title, kind: m.kind, description: m.description, size: m.size, isFile: !!m.key,
+      url: m.key ? `/v1/files/materials/${m.id}` : m.url,
+      courseId: m.courseId, courseTitle: m.courseTitle, category: m.category,
+    }));
+    return { items };
   }
 
   /* ── Estudiantes ── */
@@ -176,7 +196,7 @@ export class CourseService {
 
   async adminList() {
     const items: AdminCourse[] = (await this.repo.list()).map((c) => ({
-      ...present(c), whatsappNumber: c.whatsappNumber, active: c.active, pending: c.pending,
+      ...present(c), whatsappNumber: c.whatsappNumber, liveUrl: c.liveUrl, active: c.active, pending: c.pending,
     }));
     return { items };
   }

@@ -11,6 +11,7 @@
 | `content.test.ts` | Comunicados: audiencia, visibilidad y registro |
 | `documents.test.ts` | Documentos: tipo real, límites, constancia privada, quién puede abrirlos y sello de estudios |
 | `academy.test.ts` | Galería, tipos de archivo, materiales reservados, inscripciones, avance, WhatsApp y descargas parciales |
+| `messages.test.ts` | Chat privado, consentimiento, cierre, reportes, preguntas públicas y quién responde |
 | `mentors.test.ts` | Visitas y contactos, datos privados, observaciones, destacados y fotos por lugar |
 
 Además: `npm run typecheck` y `npm run build`.

@@ -54,10 +54,10 @@ flowchart TB
 | Capa | Contenido |
 |---|---|
 | `domain` | `permissions`, `consent`, `milestones` (30/7/1), `route` (recomendación), `image` (validación), `avatar`, `errors` |
-| `application/use-cases` | `auth`, `account`, `catalog`, `covers`, `institutions`, `site` (portada), `content` (comunicados y preguntas), `profile`, `follows`, `mentors`, `chat` |
+| `application/use-cases` | `auth`, `account`, `catalog`, `covers`, `institutions`, `site` (portada), `content` (comunicados y preguntas), `profile`, `follows`, `mentors`, `mentor-documents`, `courses`, `gallery`, `conversations`, `questions`, `chat` |
 | `application/ports` | Interfaces: repositorios, correo, IA, almacenamiento, límites, reloj, hash, verificador de robots, bitácora |
 | `infrastructure` | `d1-*` (SQL), `r2-storage`, `kv-rate-limiter`, `mailer`, `workers-ai`, `turnstile`, `password`, `crypto` |
-| `interfaces/http` | `app.ts` (auth, catálogo, usuarios, chat) y `routes/` (`account`, `community`, `panel`) |
+| `interfaces/http` | `app.ts` (auth, catálogo, usuarios, chat) y `routes/` (`account`, `community`, `panel`, `academy`, `messages`) |
 
 Reglas: las dependencias apuntan hacia adentro; `domain` no importa Cloudflare; cambiar de proveedor es escribir otro adaptador.
 
@@ -68,7 +68,7 @@ apps/web/src
 ├─ app/router.tsx        rutas (TanStack Router)
 ├─ api/client.ts         único punto que llama a /v1
 ├─ features/             una carpeta por tema: auth, catalog, mentors, profile,
-│                        dashboard, notifications, account, institutions, chat, admin, site
+│                        dashboard, notifications, account, institutions, courses, messages, chat, admin, site
 └─ shared/
    ├─ Layout.tsx         elige la estructura según sesión y página
    ├─ area.ts            decide el área: pública, estudiante, mentor o administración
@@ -120,6 +120,9 @@ Límite en KV → búsqueda en el catálogo → si hay datos, Workers AI redacta
 ### Moderar a un mentor
 El mentor envía su perfil → moderación lo **aprueba**, **pide cambios** (con observación) o lo **suspende** → se guarda la decisión y la actividad → se avisa por correo (si el correo falla, la decisión igual queda) → el sitio público, el panel y el área del mentor consultan los mismos datos y se actualizan.
 
+### Chat y preguntas
+El estudiante autorizado escribe → la API comprueba el consentimiento y guarda en D1 → si el destinatario no tenía pendientes, le llega un correo sin el contenido → la web vuelve a consultar cada 5 s mientras la conversación está abierta (ADR 0010).
+
 ### Subir una foto
 El navegador la reduce → el API comprueba permiso, tamaño y tipo real → la guarda en R2 → D1 guarda la clave → la imagen se sirve por el API, que decide quién puede verla.
 
@@ -162,3 +165,4 @@ GitHub (`main`) → GitHub Actions: tipos, pruebas y compilación → migracione
 | [0007](adr/0007-mentores-y-foto-de-ingreso.md) | Moderación con observaciones, destacados, cifras de mentores y fotos del ingreso |
 | [0008](adr/0008-trayectoria-y-documentos-del-mentor.md) | Trayectoria y documentos verificables del mentor |
 | [0009](adr/0009-galeria-y-cursos.md) | Galería del distrito y cursos con material en R2 |
+| [0010](adr/0010-mensajes-y-preguntas.md) | Chat por consultas, preguntas públicas y documentos "Sin verificar" |

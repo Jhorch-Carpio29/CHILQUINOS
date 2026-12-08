@@ -7,7 +7,9 @@ import type { AuditLog, Clock, Hasher, Mailer, UserRecord, UserRepository } from
 import type { ProfileRepository } from "./profile";
 
 export type MentorStatus = Mentor["status"];
-export interface MentorRecord extends Omit<Mentor, "whatsappUrl" | "contactBlockedReason" | "verifiedStudies" | "documents">, MentorPrivate {
+export interface MentorRecord
+  extends Omit<Mentor, "whatsappUrl" | "contactBlockedReason" | "verifiedStudies" | "documents" | "hasLinks" | "canChat" | "canManage">,
+    MentorPrivate {
   userId: string;
   whatsappNumber: string;
 }
@@ -32,7 +34,8 @@ export interface MentorRepository {
 function publicFields({ userId: _userId, whatsappNumber: _number, reviewNote: _note, views: _views, contacts: _contacts, files, ...rest }: MentorRecord) {
   const verifiedStudies = files.some((d) => d.status === "verificado" && provesStudies(d.kind));
   // Los enlaces y documentos permiten contactar o traen datos personales: se añaden solo a quien puede.
-  return { ...rest, verifiedStudies, details: { ...rest.details, linkedin: "", portfolio: "" } };
+  const hasLinks = !!(rest.details.linkedin || rest.details.portfolio);
+  return { ...rest, verifiedStudies, hasLinks, details: { ...rest.details, linkedin: "", portfolio: "" } };
 }
 
 export class MentorService {
@@ -49,27 +52,40 @@ export class MentorService {
 
   /** Nunca expone el número salvo, como enlace, a quien puede contactar. */
   private async present(m: MentorRecord, viewer: UserRecord | null): Promise<Mentor> {
-    const blocked =
-      !viewer || !can(viewer.roles, "mentor:contact")
+    // El propio mentor y el equipo lo ven completo, para comprobar cómo queda.
+    const full = !!viewer && (viewer.id === m.userId || can(viewer.roles, "mentor:moderate"));
+    const blocked = full
+      ? null
+      : !viewer
         ? "Ingresa a tu cuenta para contactar mentores."
-        : contactBlockedReason(await this.profiles.get(viewer.id), this.clock.now());
+        : !can(viewer.roles, "mentor:contact")
+          ? "El contacto es para cuentas de estudiante."
+          : contactBlockedReason(await this.profiles.get(viewer.id), this.clock.now());
+    const trusted = blocked === null;
     const url =
-      blocked === null && m.status === "aprobado"
+      trusted && m.status === "aprobado"
         ? `https://wa.me/${m.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent("Hola, te escribo desde Chaski.")}`
         : null;
-    const full = !!viewer && (viewer.id === m.userId || can(viewer.roles, "mentor:moderate"));
-    const trusted = full || blocked === null;
+    // Lo compartido se anuncia a todos; abrirlo (y ver su título) exige el mismo permiso que el contacto.
     const documents = m.files
-      .filter((d) => trusted && d.shared && d.status === "verificado" && canBeShared(d.kind))
-      .map(({ id, kind, title, url }) => ({ id, kind, title, url }));
+      .filter((d) => d.shared && d.status !== "rechazado" && canBeShared(d.kind))
+      .map((d) => ({ id: d.id, kind: d.kind, title: trusted ? d.title : "", url: trusted ? d.url : null, verified: d.status === "verificado" }));
     const shown = publicFields(m);
-    return { ...shown, details: trusted ? m.details : shown.details, documents, whatsappUrl: url, contactBlockedReason: blocked };
+    return {
+      ...shown,
+      details: trusted ? m.details : shown.details,
+      documents,
+      whatsappUrl: url,
+      contactBlockedReason: blocked,
+      canChat: trusted && !full && m.status === "aprobado",
+      canManage: full,
+    };
   }
 
   async list() {
     const rows = await this.repo.listByStatus("aprobado");
     // En el listado no se entrega el contacto: solo en el perfil.
-    const items: Mentor[] = rows.map((m) => ({ ...publicFields(m), documents: [], whatsappUrl: null, contactBlockedReason: null }));
+    const items: Mentor[] = rows.map((m) => ({ ...publicFields(m), documents: [], whatsappUrl: null, contactBlockedReason: null, canChat: false, canManage: false }));
     return { items, total: items.length };
   }
 
@@ -86,9 +102,9 @@ export class MentorService {
   async contact(mentorId: string, viewer: UserRecord) {
     const m = await this.repo.get(mentorId);
     if (!m || m.status !== "aprobado") throw notFound("Mentor no encontrado");
-    const { whatsappUrl } = await this.present(m, viewer);
+    const { whatsappUrl, canManage } = await this.present(m, viewer);
     if (!whatsappUrl) throw new DomainError("CONTACT_BLOCKED", "Todavía no puedes contactar mentores", 403);
-    if (m.userId !== viewer.id) await this.repo.addContact(m.id, viewer.id, this.clock.now().toISOString().slice(0, 10));
+    if (!canManage) await this.repo.addContact(m.id, viewer.id, this.clock.now().toISOString().slice(0, 10));
   }
 
   async mine(userId: string) {

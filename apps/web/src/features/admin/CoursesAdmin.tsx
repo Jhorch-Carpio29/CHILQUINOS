@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { COURSE_KINDS, COURSE_MODALITIES, type AdminCourse, type CourseInput } from "@chaski/contracts";
 import { api } from "../../api/client";
@@ -14,7 +14,7 @@ import { EnrolleesList } from "./EnrolleesList";
 
 const EMPTY: CourseInput = {
   kind: "curso", title: "", summary: "", description: "", category: "", level: "", modality: "virtual", schedule: "",
-  startsOn: null, price: "", instructor: "", whatsappNumber: "", learnings: [], published: false, featured: false,
+  startsOn: null, price: "", instructor: "", whatsappNumber: "", learnings: [], published: false, featured: false, liveUrl: "",
 };
 
 const toInput = (c: AdminCourse): CourseInput => {
@@ -25,7 +25,7 @@ const toInput = (c: AdminCourse): CourseInput => {
 export function useRefreshCourses() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["admin-courses", "courses", "course", "my-courses", "enrollees", "activity"]) void qc.invalidateQueries({ queryKey: [key] });
+    for (const key of ["admin-courses", "courses", "course", "my-courses", "enrollees", "library", "activity"]) void qc.invalidateQueries({ queryKey: [key] });
   };
 }
 
@@ -81,6 +81,10 @@ function CourseForm({ course, onSaved }: { course: AdminCourse | null; onSaved: 
         <input className="input" placeholder="+51999999999" pattern="\+\d{8,15}" value={form.whatsappNumber} onChange={(e) => set({ whatsappNumber: e.target.value.replace(/\s/g, "") })} />
         <span className="mt-1 block text-xs font-normal text-stone-500">Solo lo ve quien ingresó y es mayor de edad o tiene autorización de su tutor.</span>
       </label>
+      <label className="label sm:col-span-2">Enlace de la clase en vivo (opcional)
+        <input className="input" type="url" placeholder="https://meet.google.com/…" value={form.liveUrl} onChange={(e) => set({ liveUrl: e.target.value.trim() })} />
+        <span className="mt-1 block text-xs font-normal text-stone-500">Meet o Zoom. Solo lo ven los inscritos activos.</span>
+      </label>
       <label className="label sm:col-span-2">Lo que aprenderán o incluye (una línea por punto)
         <textarea className="input min-h-24" value={learnings} onChange={(e) => setLearnings(e.target.value)} />
       </label>
@@ -109,10 +113,9 @@ function CourseForm({ course, onSaved }: { course: AdminCourse | null; onSaved: 
 
 type Section = "datos" | "materiales" | "inscritos";
 
-function Editor({ course, onBack, onSaved }: { course: AdminCourse | null; onBack: () => void; onSaved: (id: string) => void }) {
+function Editor({ course, section, setSection, onBack, onSaved }: { course: AdminCourse | null; section: Section; setSection: (s: Section) => void; onBack: () => void; onSaved: (id: string) => void }) {
   const { toast, confirm } = useFeedback();
   const refresh = useRefreshCourses();
-  const [section, setSection] = useState<Section>("datos");
   const remove = useMutation({ mutationFn: api.removeCourse, onSuccess: () => { toast("Eliminado."); refresh(); onBack(); }, onError: (e: Error) => toast(e.message, "error") });
   const sections: [Section, string][] = [
     ["datos", "1. Datos"],
@@ -138,7 +141,17 @@ function Editor({ course, onBack, onSaved }: { course: AdminCourse | null; onBac
           ))}
         </div>
       )}
-      {section === "datos" && <CourseForm key={course?.id ?? "nuevo"} course={course} onSaved={onSaved} />}
+      {section === "datos" && (
+        <CourseForm
+          key={course?.id ?? "nuevo"}
+          course={course}
+          onSaved={(id) => {
+            onSaved(id);
+            // Recién creado: lo siguiente es subirle materiales.
+            if (!course) setSection("materiales");
+          }}
+        />
+      )}
       {section === "materiales" && course && <MaterialsManager courseId={course.id} />}
       {section === "inscritos" && course && <EnrolleesList course={course} />}
     </div>
@@ -147,7 +160,10 @@ function Editor({ course, onBack, onSaved }: { course: AdminCourse | null; onBac
 
 export function CoursesAdmin() {
   const data = useQuery({ queryKey: ["admin-courses"], queryFn: api.adminCourses, refetchInterval: 30_000, refetchOnWindowFocus: true });
-  const [editing, setEditing] = useState<string | "nuevo" | null>(null);
+  const { curso } = useSearch({ from: "/admin" });
+  const [editing, setEditing] = useState<string | "nuevo" | null>(curso ?? null);
+  const [section, setSection] = useState<Section>(curso ? "materiales" : "datos");
+  const edit = (id: string, part: Section = "datos") => { setSection(part); setEditing(id); };
   if (data.isLoading) return <Skeleton />;
   if (data.isError) return <p className="text-red-700">{data.error.message}</p>;
   const all = data.data!.items;
@@ -155,7 +171,8 @@ export function CoursesAdmin() {
   if (editing) {
     const course = all.find((c) => c.id === editing) ?? null;
     if (editing !== "nuevo" && !course) return <Skeleton />;
-    return <Editor course={course} onBack={() => setEditing(null)} onSaved={setEditing} />;
+    const part = course?.kind === "servicio" ? "datos" : section;
+    return <Editor course={course} section={part} setSection={setSection} onBack={() => setEditing(null)} onSaved={setEditing} />;
   }
 
   return (
@@ -166,7 +183,7 @@ export function CoursesAdmin() {
         <StatCard tone="rosa" icon="users" value={all.reduce((n, c) => n + c.active, 0)} label="Inscritos" />
         <StatCard tone="naranja" icon="bell" value={all.reduce((n, c) => n + c.pending, 0)} label="Por activar" />
       </div>
-      <button type="button" className="btn" onClick={() => setEditing("nuevo")}>+ Nuevo curso, taller o servicio</button>
+      <button type="button" className="btn" onClick={() => edit("nuevo")}>+ Nuevo curso, taller o servicio</button>
       {all.length === 0 && <p className="rounded-xl bg-amber-50 p-4 text-sm">Aún no ofreces nada. Crea tu primer curso, taller o servicio.</p>}
       <ul className="space-y-3">
         {all.map((c) => (
@@ -181,7 +198,10 @@ export function CoursesAdmin() {
               </p>
               <p className="text-sm text-stone-500">{[COURSE_KIND[c.kind].one, c.category, priceLabel(c.price), `${c.materials} materiales`, `${c.active} inscritos`].filter(Boolean).join(" · ")}</p>
             </div>
-            <button type="button" className="btn-ghost" onClick={() => setEditing(c.id)}><Icon name="pencil" className="h-4 w-4" /> Administrar</button>
+            <div className="flex flex-wrap gap-2">
+              {c.kind !== "servicio" && <button type="button" className="btn" onClick={() => edit(c.id, "materiales")}><Icon name="book" className="h-4 w-4" /> Subir materiales</button>}
+              <button type="button" className="btn-ghost" onClick={() => edit(c.id)}><Icon name="pencil" className="h-4 w-4" /> Editar</button>
+            </div>
           </li>
         ))}
       </ul>

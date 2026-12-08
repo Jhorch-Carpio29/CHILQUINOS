@@ -14,6 +14,7 @@ import { AdminPage } from "../features/admin/AdminPage";
 import { AccountPage } from "../features/account/AccountPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { InstitutionsPage } from "../features/institutions/InstitutionsPage";
+import { MessagesPage } from "../features/messages/MessagesPage";
 import { CoursesPage } from "../features/courses/CoursesPage";
 import { CourseDetailPage } from "../features/courses/CourseDetailPage";
 import { ADMIN_TABS, type AdminTab } from "../features/admin/tabs";
@@ -36,9 +37,9 @@ const adminRoute = createRoute({
   getParentRoute: () => root,
   path: "/admin",
   component: AdminPage,
-  validateSearch: (s: Record<string, unknown>): { seccion?: AdminTab } => {
+  validateSearch: (s: Record<string, unknown>): { seccion?: AdminTab; curso?: string } => {
     const seccion = ADMIN_TABS.find((t) => t === s.seccion);
-    return seccion ? { seccion } : {};
+    return { ...(seccion ? { seccion } : {}), ...(typeof s.curso === "string" ? { curso: s.curso } : {}) };
   },
 });
 const loginRoute = createRoute({
@@ -51,14 +52,28 @@ const loginRoute = createRoute({
   }),
 });
 
+const coursesRoute = createRoute({
+  getParentRoute: () => root,
+  path: "/cursos",
+  component: CoursesPage,
+  validateSearch: (s: Record<string, unknown>): { ver?: "biblioteca" } => (s.ver === "biblioteca" ? { ver: "biblioteca" } : {}),
+});
+const messagesRoute = createRoute({
+  getParentRoute: () => root,
+  path: "/mensajes",
+  component: MessagesPage,
+  validateSearch: (s: Record<string, unknown>): { c?: string } => (typeof s.c === "string" ? { c: s.c } : {}),
+});
+
 const routeTree = root.addChildren([
+  messagesRoute,
   r("/", HomePage),
   r("/inicio", DashboardPage),
   r("/perfil", AccountPage),
   catalogRoute,
   r("/convocatorias/$id", CatalogDetail),
   loginRoute,
-  r("/cursos", CoursesPage),
+  coursesRoute,
   r("/cursos/$id", CourseDetailPage),
   r("/mentores", MentorList),
   r("/mentores/$id", MentorDetail),

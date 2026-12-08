@@ -1,5 +1,7 @@
 import { Logo } from "../ui/Logo";
 import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../api/client";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { STAFF_ROLES, useSession } from "../../features/auth/useSession";
 import { useAccount } from "../../features/account/useAccount";
@@ -11,23 +13,24 @@ import { ThemeToggle } from "../ui/ThemeToggle";
 import { Bell, useUnread } from "./Bell";
 import { SearchButton } from "./SearchButton";
 
-type Target = "/cursos" | "/inicio" | "/mi-ruta" | "/avisos" | "/ser-mentor" | "/convocatorias" | "/instituciones" | "/mentores" | "/perfil" | "/admin" | "/";
+type Target = "/mensajes" | "/cursos" | "/inicio" | "/mi-ruta" | "/avisos" | "/ser-mentor" | "/convocatorias" | "/instituciones" | "/mentores" | "/perfil" | "/admin" | "/";
 interface Item { to: Target; label: string; icon: IconName; tab?: AdminTab; badge?: number }
 interface Group { title: string; items: Item[] }
 
 const TITLES: Record<string, string> = {
-  "/inicio": "Inicio", "/mi-ruta": "Mi ruta", "/avisos": "Mis avisos", "/ser-mentor": "Mi perfil de mentor",
+  "/mensajes": "Mensajes", "/inicio": "Inicio", "/mi-ruta": "Mi ruta", "/avisos": "Mis avisos", "/ser-mentor": "Mi perfil de mentor",
   "/cursos": "Cursos y talleres", "/convocatorias": "Convocatorias", "/instituciones": "Instituciones", "/mentores": "Mentores", "/perfil": "Mi cuenta",
 };
 
 function useGroups(area: Area): Group[] {
   const { hasRole } = useSession();
   const unread = useUnread();
+  const inbox = useQuery({ queryKey: ["inbox"], queryFn: api.inbox, enabled: hasRole("joven", "mentor", "admin", "moderador"), refetchInterval: 30_000 }).data;
   if (area === "admin") {
     const visible = ADMIN_TABS.filter((id) => hasRole(...TAB_INFO[id].roles));
     const groups = ([...new Set(visible.map((id) => TAB_INFO[id].group))]).map((title) => ({
       title,
-      items: visible.filter((id) => TAB_INFO[id].group === title).map((id): Item => ({ to: "/admin", tab: id, label: TAB_INFO[id].label, icon: TAB_INFO[id].icon })),
+      items: visible.filter((id) => TAB_INFO[id].group === title).map((id): Item => ({ to: "/admin", tab: id, label: TAB_INFO[id].label, icon: TAB_INFO[id].icon, badge: id === "mensajes" ? inbox?.questions : undefined })),
     }));
     const personal: Item[] = [
       ...(hasRole("joven", "mentor") ? [{ to: "/inicio", label: "Mi espacio personal", icon: "home" } as const] : []),
@@ -41,6 +44,7 @@ function useGroups(area: Area): Group[] {
       title: "Mi espacio",
       items: [
         { to: "/inicio", label: "Inicio", icon: "home" },
+        ...(hasRole("joven", "mentor") ? [{ to: "/mensajes", label: "Mensajes", icon: "chat", badge: (inbox?.unread ?? 0) + (inbox?.questions ?? 0) } as const] : []),
         ...(hasRole("joven") ? [{ to: "/mi-ruta", label: "Mi ruta", icon: "route" } as const, { to: "/avisos", label: "Mis avisos", icon: "bell", badge: unread } as const] : []),
         ...(hasRole("mentor") ? [{ to: "/ser-mentor", label: "Mi perfil de mentor", icon: "users" } as const] : []),
       ],

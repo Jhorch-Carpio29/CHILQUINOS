@@ -11,6 +11,7 @@ import { useSession } from "../auth/useSession";
 import { fileSize } from "../mentors/labels";
 import { Cover } from "./CourseCard";
 import { COURSE_KIND, MATERIAL_KIND, MODALITY, priceLabel, youtubeEmbed } from "./labels";
+import { Questions } from "../messages/Questions";
 
 function MaterialRow({ m, canMark, onDone }: { m: Material; canMark: boolean; onDone: (done: boolean) => void }) {
   const [playing, setPlaying] = useState(false);
@@ -106,6 +107,13 @@ export function CourseDetailPage() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["course", id] }); void qc.invalidateQueries({ queryKey: ["my-courses"] }); },
     onError: (e: Error) => toast(e.message, "error"),
   });
+  const share = async (title: string) => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title, url });
+      else { await navigator.clipboard.writeText(url); toast("Enlace copiado."); }
+    } catch { /* la persona cerró el cuadro de compartir */ }
+  };
   if (query.isLoading) return <Skeleton />;
   const c = query.data;
   if (!c) return <p className="text-red-700">No encontramos este curso.</p>;
@@ -124,7 +132,13 @@ export function CourseDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Link to="/cursos" className="text-sm font-semibold text-clay underline">← Toda la oferta</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link to="/cursos" className="text-sm font-semibold text-clay underline">← Toda la oferta</Link>
+        <div className="flex flex-wrap gap-2">
+          {hasRole("admin") && c.kind !== "servicio" && <Link to="/admin" search={{ seccion: "cursos", curso: c.id }} className="btn"><Icon name="book" className="h-4 w-4" /> Agregar materiales</Link>}
+          <button type="button" className="btn-ghost" onClick={() => void share(c.title)}><Icon name="share" className="h-4 w-4" /> Compartir</button>
+        </div>
+      </div>
       {!c.published && <p className="rounded-xl bg-amber-50 p-3 text-sm">Borrador: todavía no se ve en el sitio.</p>}
 
       <header className="card overflow-hidden p-0">
@@ -155,6 +169,14 @@ export function CourseDetailPage() {
               <p className="mt-2 whitespace-pre-line text-stone-700">{c.description}</p>
             </section>
           )}
+          {c.items.length === 0 && c.kind !== "servicio" && (
+            <section className="card text-center">
+              <Icon name="book" className="mx-auto h-8 w-8 text-stone-400" />
+              <h2 className="mt-2 font-bold">Materiales en camino</h2>
+              <p className="text-sm text-stone-500">Aquí aparecerán las clases, diapositivas y libros del curso.</p>
+              <Link to="/cursos" search={{ ver: "biblioteca" }} className="btn-ghost mt-3">Ver la biblioteca gratis</Link>
+            </section>
+          )}
           {c.items.length > 0 && (
             <section className="card space-y-4">
               <div>
@@ -180,12 +202,15 @@ export function CourseDetailPage() {
               ))}
             </section>
           )}
+          <Questions target="curso" id={c.id} title="Preguntas sobre este curso" />
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <section className="card space-y-3">
             <p className={`text-3xl font-extrabold ${c.price ? "" : "text-emerald-700"}`}>{priceLabel(c.price)}</p>
             <Action c={c} />
+            {c.liveUrl && <a className="btn w-full py-3" href={c.liveUrl} target="_blank" rel="noreferrer noopener"><Icon name="play" className="h-5 w-5" /> Entrar a la clase en vivo</a>}
+            {c.hasLive && !c.liveUrl && <p className="flex items-center gap-2 text-sm text-stone-600"><Icon name="lock" className="h-4 w-4" /> Tiene clases en vivo para inscritos.</p>}
             {c.whatsappUrl && (
               <a className="inline-flex w-full justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 font-bold text-white hover:bg-green-700" href={c.whatsappUrl} target="_blank" rel="noreferrer">
                 <Icon name="chat" /> Escribir por WhatsApp

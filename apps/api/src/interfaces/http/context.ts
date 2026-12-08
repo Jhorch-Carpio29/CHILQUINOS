@@ -12,6 +12,8 @@ import type { InstitutionService } from "../../application/use-cases/institution
 import type { SiteService } from "../../application/use-cases/site";
 import type { GalleryService } from "../../application/use-cases/gallery";
 import type { CourseService } from "../../application/use-cases/courses";
+import type { ConversationService } from "../../application/use-cases/conversations";
+import type { QuestionService } from "../../application/use-cases/questions";
 import type { ContentService } from "../../application/use-cases/content";
 import type { AuditLog, AuditReader, BotVerifier, RateLimiter, StatsReader, UserRecord, UserRepository } from "../../application/ports";
 import { forbidden, unauthorized } from "../../domain/errors";
@@ -27,6 +29,8 @@ export interface Services {
   site: SiteService;
   gallery: GalleryService;
   courses: CourseService;
+  conversations: ConversationService;
+  questions: QuestionService;
   content: ContentService;
   bots: BotVerifier;
   turnstileSiteKey: string | null;

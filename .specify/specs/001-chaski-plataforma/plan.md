@@ -92,4 +92,6 @@ Sin violaciones a la constitución que justificar.
 | 4–5 | Mentores, reportes y chat | Hecho |
 | 6–10 | Cuentas, fotos, instituciones, estadísticas, tema | Hecho |
 | 11–12 | Roles claros, antirrobots, rediseño y contenido editable | Hecho |
+| 13–15 | Mentores confiables, galería y cursos | Hecho |
+| 16 | Mensajes, preguntas y biblioteca | Hecho |
 | Piloto | Prueba con jóvenes de Chilcas | Pendiente |

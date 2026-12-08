@@ -80,7 +80,7 @@ export class MentorDocumentService {
     await this.audit.record({ actorId, action: `document:${status}`, entity: "document", entityId: id });
   }
 
-  /** El dueño y moderación ven todo; los demás, solo lo compartido, verificado y si pueden contactar. */
+  /** El dueño y moderación ven todo; los demás, lo compartido y no rechazado, si pueden contactar. */
   async read(id: string, viewer: UserRecord | null): Promise<StoredFile> {
     const doc = await this.repo.get(id);
     const mentor = doc && (await this.mentors.get(doc.mentorId));
@@ -94,7 +94,7 @@ export class MentorDocumentService {
     if (mentor.userId === viewer.id || can(viewer.roles, "mentor:moderate")) return true;
     return (
       doc.shared &&
-      doc.status === "verificado" &&
+      doc.status !== "rechazado" &&
       canBeShared(doc.kind) &&
       mentor.status === "aprobado" &&
       can(viewer.roles, "mentor:contact") &&

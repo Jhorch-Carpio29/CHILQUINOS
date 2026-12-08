@@ -55,6 +55,7 @@ const toCourse = (r: Row): CourseRow => ({
   featured: !!r.featured,
   coverKey: r.cover_key as string | null,
   createdAt: r.created_at as string,
+  liveUrl: r.live_url as string,
   materials: r.materials as number,
   active: r.active as number,
   pending: r.pending as number,
@@ -72,6 +73,7 @@ const toMaterial = (r: Row): MaterialRecord => ({
   key: r.file_key as string | null,
   fileName: r.file_name as string | null,
   size: r.size as number,
+  opens: r.opens as number,
 });
 
 export class D1CourseRepository implements CourseRepository {
@@ -88,16 +90,16 @@ export class D1CourseRepository implements CourseRepository {
     await this.db
       .prepare(
         `INSERT INTO courses (id, kind, title, summary, description, category, level, modality, schedule, starts_on, price, instructor,
-           whatsapp_number, learnings, published, featured, cover_key, created_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           whatsapp_number, learnings, published, featured, cover_key, created_at, live_url)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, title=excluded.title, summary=excluded.summary, description=excluded.description,
            category=excluded.category, level=excluded.level, modality=excluded.modality, schedule=excluded.schedule, starts_on=excluded.starts_on,
            price=excluded.price, instructor=excluded.instructor, whatsapp_number=excluded.whatsapp_number, learnings=excluded.learnings,
-           published=excluded.published, featured=excluded.featured`,
+           published=excluded.published, featured=excluded.featured, live_url=excluded.live_url`,
       )
       .bind(
         c.id, c.kind, c.title, c.summary, c.description, c.category, c.level, c.modality, c.schedule, c.startsOn, c.price, c.instructor,
-        c.whatsappNumber, JSON.stringify(c.learnings), c.published ? 1 : 0, c.featured ? 1 : 0, c.coverKey, c.createdAt,
+        c.whatsappNumber, JSON.stringify(c.learnings), c.published ? 1 : 0, c.featured ? 1 : 0, c.coverKey, c.createdAt, c.liveUrl,
       )
       .run();
   }
@@ -173,6 +175,19 @@ export class D1CourseRepository implements CourseRepository {
       .bind(userId)
       .all<{ courseId: string; status: EnrollmentStatus; done: number }>();
     return rows.results;
+  }
+
+  async addOpen(materialId: string) {
+    await this.db.prepare("UPDATE course_materials SET opens = opens + 1 WHERE id = ?").bind(materialId).run();
+  }
+  async library() {
+    const rows = await this.db
+      .prepare(
+        `SELECT m.*, c.title AS course_title, c.category FROM course_materials m JOIN courses c ON c.id = m.course_id
+         WHERE m.free = 1 AND c.published = 1 ORDER BY c.created_at DESC, m.position LIMIT 300`,
+      )
+      .all<Row>();
+    return rows.results.map((r) => ({ ...toMaterial(r), courseTitle: r.course_title as string, category: r.category as string }));
   }
 
   async done(courseId: string, userId: string) {

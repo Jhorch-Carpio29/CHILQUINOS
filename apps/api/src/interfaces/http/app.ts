@@ -19,6 +19,7 @@ import { account } from "./routes/account";
 import { community } from "./routes/community";
 import { panel } from "./routes/panel";
 import { academy } from "./routes/academy";
+import { messages } from "./routes/messages";
 import { avatarUrl } from "../../domain/avatar";
 
 export type { Services } from "./context";
@@ -162,6 +163,7 @@ export function createApp(build: (c: Context) => Services) {
   v1.route("/", account);
   v1.route("/", panel);
   v1.route("/", academy);
+  v1.route("/", messages);
   app.route("/v1", v1);
   app.notFound((c) => c.json({ error: { code: "NOT_FOUND", message: "Ruta no encontrada" } }, 404));
   return app;

@@ -14,6 +14,8 @@ import { SITUATION_LABEL } from "./situation";
 import { useShare } from "./useShare";
 import { Achievements, Experiences } from "./Trajectory";
 import { DOCUMENT_LABEL } from "./labels";
+import { ContactPanel, MentorChat, WhatsAppButton } from "./ContactPanel";
+import { Questions } from "../messages/Questions";
 
 const plain = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const unique = (values: string[]) => [...new Map(values.filter(Boolean).map((v) => [plain(v.trim()), v.trim()])).values()].sort((a, b) => a.localeCompare(b));
@@ -98,27 +100,6 @@ function ReportForm({ mentorId }: { mentorId: string }) {
   );
 }
 
-function Contact({ m }: { m: Mentor }) {
-  const { user, hasRole, onlyStaff } = useSession();
-  if (m.status !== "aprobado") return <p className="rounded-xl bg-amber-50 p-3 text-sm">Vista previa: este perfil todavía no está publicado.</p>;
-  if (onlyStaff || (user && !hasRole("joven"))) return <p className="rounded-xl bg-stone-100 p-3 text-sm">El botón de WhatsApp aparece solo para estudiantes autorizados.</p>;
-  if (m.whatsappUrl) {
-    return (
-      <a className="inline-flex w-full justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 font-bold text-white hover:bg-green-700" href={m.whatsappUrl} target="_blank" rel="noreferrer" onClick={() => void api.contactMentor(m.id).catch(() => {})}>
-        <Icon name="chat" /> Escribir por WhatsApp
-      </a>
-    );
-  }
-  return (
-    <p className="rounded-xl bg-amber-50 p-3 text-sm">
-      {m.contactBlockedReason}{" "}
-      <Link to={user ? "/mi-ruta" : "/ingresar"} className="text-clay underline">{user ? "Ir a mi perfil" : "Ingresar"}</Link>
-    </p>
-  );
-}
-
-const QUESTIONS = ["¿Cómo te preparaste para ingresar?", "¿Cuánto gastas al mes?", "¿Dónde vives y cómo conseguiste cuarto?", "¿Qué te habría gustado saber antes?"];
-
 export function MentorDetail() {
   const { id } = useParams({ from: "/mentores/$id" });
   const { user, hasRole } = useSession();
@@ -176,7 +157,13 @@ export function MentorDetail() {
             {d.headline && <p className="mt-2 text-stone-700">{d.headline}</p>}
             {m.verifiedStudies && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900"><Icon name="check" className="h-3.5 w-3.5" /> Estudios verificados</p>}
           </div>
-          {m.status === "aprobado" && <button type="button" className="btn-ghost" onClick={() => void share(m.id)}><Icon name="share" className="h-4 w-4" /> Compartir</button>}
+          {m.status === "aprobado" && (
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <WhatsAppButton m={m} className="grow text-sm sm:grow-0" />
+              <a href="#chat" className="btn grow sm:grow-0"><Icon name="chat" className="h-4 w-4" /> Chat</a>
+              <button type="button" className="btn-ghost" aria-label="Compartir" onClick={() => void share(m.id)}><Icon name="share" className="h-4 w-4" /></button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -234,12 +221,14 @@ export function MentorDetail() {
               <p className="mt-2 whitespace-pre-line text-lg italic text-stone-700">“{d.advice}”</p>
             </section>
           )}
+          <MentorChat m={m} />
+          <Questions target="mentor" id={m.id} title={`Pregúntale a ${m.displayName.split(" ")[0]}`} />
         </div>
 
         <aside className="space-y-4">
           <section className="card space-y-3">
             <h2 className="font-bold">Contacto</h2>
-            <Contact m={m} />
+            <ContactPanel m={m} />
             {hasRole("joven") && <ReportForm mentorId={m.id} />}
           </section>
           <section className="card">
@@ -251,23 +240,34 @@ export function MentorDetail() {
           </section>
           <section className="card">
             <h2 className="font-bold">CV, documentos y enlaces</h2>
-            {m.documents.length === 0 && links.length === 0 && (
-              <p className="mt-2 text-sm text-stone-500">{m.whatsappUrl ? "Todavía no ha compartido documentos." : "Lo que haya compartido lo ven los estudiantes autorizados al ingresar."}</p>
-            )}
-            <ul className="mt-2 space-y-2">
-              {m.documents.map((doc) => (
-                <li key={doc.id}>
-                  <a className="flex items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm hover:border-clay" href={doc.url} target="_blank" rel="noreferrer">
-                    <Icon name="book" className="h-5 w-5 shrink-0 text-clay" />
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{doc.title}</span><span className="text-xs text-stone-500">{DOCUMENT_LABEL[doc.kind]}</span></span>
-                    <Icon name="arrow" className="h-4 w-4 text-clay" />
-                  </a>
-                </li>
-              ))}
+            {m.documents.length === 0 && !m.hasLinks && <p className="mt-2 text-sm text-stone-500">Todavía no ha compartido documentos.</p>}
+            <ul className="mt-3 space-y-2">
+              {m.documents.map((doc) => {
+                const body = (
+                  <>
+                    <Icon name={doc.url ? "book" : "lock"} className={`h-5 w-5 shrink-0 ${doc.url ? "text-clay" : "text-stone-400"}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{doc.title || DOCUMENT_LABEL[doc.kind]}</span>
+                      <span className={`text-xs ${doc.verified ? "font-semibold text-emerald-700" : "text-stone-500"}`}>{doc.verified ? "Verificado" : "Sin verificar"}</span>
+                    </span>
+                  </>
+                );
+                const box = "flex items-center gap-3 rounded-xl border border-stone-200 p-3 text-sm hover:border-clay";
+                return (
+                  <li key={doc.id}>
+                    {doc.url ? (
+                      <a className={box} href={doc.url} target="_blank" rel="noreferrer">{body}<Icon name="download" className="h-4 w-4 text-clay" /></a>
+                    ) : (
+                      <Link className={box} to={user ? "/mi-ruta" : "/ingresar"}>{body}<span className="text-xs font-semibold text-clay underline">Abrir</span></Link>
+                    )}
+                  </li>
+                );
+              })}
               {links.map(([label, url]) => (
                 <li key={label}><a className="inline-flex items-center gap-2 text-sm font-semibold text-clay underline" href={url} target="_blank" rel="noreferrer noopener"><Icon name="globe" className="h-4 w-4" /> {label}</a></li>
               ))}
             </ul>
+            {m.hasLinks && links.length === 0 && <p className="mt-2 text-sm text-stone-500">También compartió enlaces: se ven al ingresar como estudiante autorizado.</p>}
           </section>
           <section className="card">
             <dl className="space-y-3 text-sm">
@@ -278,10 +278,6 @@ export function MentorDetail() {
                 </div>
               ))}
             </dl>
-          </section>
-          <section className="card">
-            <h2 className="font-bold">¿No sabes qué preguntar?</h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-600">{QUESTIONS.map((x) => <li key={x}>{x}</li>)}</ul>
           </section>
         </aside>
       </div>

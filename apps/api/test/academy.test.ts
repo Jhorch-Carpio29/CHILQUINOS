@@ -15,7 +15,7 @@ const minor = user("menor", ["joven"]);
 
 const input: CourseInput = {
   kind: "curso", title: "Razonamiento matemático", summary: "", description: "", category: "", level: "", modality: "virtual", schedule: "",
-  startsOn: null, price: "", instructor: "", whatsappNumber: "+51999999999", learnings: [], published: true, featured: false,
+  startsOn: null, price: "", instructor: "", whatsappNumber: "+51999999999", learnings: [], published: true, featured: false, liveUrl: "",
 };
 
 function setup() {
@@ -35,6 +35,7 @@ function setup() {
     materials: async (id: string) => materials.filter((m) => m.courseId === id),
     material: async (id: string) => materials.find((m) => m.id === id) ?? null,
     addMaterial: async (m: MaterialRecord) => void materials.push(m),
+    addOpen: async () => {},
     enrollment: async (c: string, u: string) => enrolled.get(`${c}/${u}`) ?? null,
     enroll: async (c: string, u: string, s: EnrollmentStatus) => void enrolled.set(`${c}/${u}`, s),
     done: async () => [],

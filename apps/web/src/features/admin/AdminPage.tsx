@@ -11,6 +11,7 @@ import { SiteAdmin } from "./SiteAdmin";
 import { UsersAdmin } from "./UsersAdmin";
 import { CoursesAdmin } from "./CoursesAdmin";
 import { GalleryAdmin } from "./GalleryAdmin";
+import { InboxAdmin } from "./InboxAdmin";
 import { ADMIN_TABS, TAB_INFO, type AdminTab } from "./tabs";
 import { Icon } from "../../shared/ui/Icon";
 import { Skeleton } from "../../shared/ui/Skeleton";
@@ -25,6 +26,7 @@ const PANELS: Record<AdminTab, ReactNode> = {
   comunicados: <PostsAdmin key="aviso" kind="aviso" />,
   preguntas: <PostsAdmin key="faq" kind="faq" />,
   mentores: <MentorsAdmin />,
+  mensajes: <InboxAdmin />,
   usuarios: <UsersAdmin />,
   actividad: <ActivityAdmin />,
 };

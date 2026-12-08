@@ -35,6 +35,7 @@ academy.delete("/admin/gallery/:id", need("users:manage"), async (c) => {
 });
 
 /* ── Cursos: público y estudiantes ── */
+academy.get("/library", async (c) => c.json(await c.get("s").courses.library()));
 academy.get("/courses", async (c) => c.json(await c.get("s").courses.list()));
 academy.get("/courses/:id", async (c) => c.json(await c.get("s").courses.get(p(c.req.param("id")), c.get("user"))));
 academy.get("/files/courses/:id/:file", async (c) => {

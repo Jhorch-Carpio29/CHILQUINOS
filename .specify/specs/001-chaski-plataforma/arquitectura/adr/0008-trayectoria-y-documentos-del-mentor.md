@@ -1,6 +1,6 @@
 # ADR 0008 — Trayectoria y documentos del mentor
 
-**Fecha**: 2026-12-07 · **Estado**: aceptada
+**Fecha**: 2026-12-07 · **Estado**: aceptada (el punto 4 cambia con el [ADR 0010](0010-mensajes-y-preguntas.md))
 
 ## Contexto
 El perfil de mentor daba poca información para confiar en él. El propietario pidió experiencia, CV y constancias de la universidad, sincronizados entre el mentor, la administración y el sitio.

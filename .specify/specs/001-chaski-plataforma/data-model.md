@@ -1,6 +1,6 @@
 # Modelo de datos (D1 / SQLite)
 
-Migraciones en `apps/api/migrations/` (0001–0011). Identificadores en texto (UUID); fechas ISO-8601 UTC.
+Migraciones en `apps/api/migrations/` (0001–0012). Identificadores en texto (UUID); fechas ISO-8601 UTC.
 
 ```mermaid
 erDiagram
@@ -22,6 +22,10 @@ erDiagram
   users ||--o{ enrollments : se_inscribe
   course_materials ||--o{ material_progress : se_marca
   users ||--o{ material_progress : avanza
+  mentors ||--o{ conversations : atiende
+  users ||--o{ conversations : inicia
+  conversations ||--o{ messages : contiene
+  users ||--o{ questions : pregunta
 ```
 
 | Tabla | Campos principales | Reglas |
@@ -42,10 +46,13 @@ erDiagram
 | `notifications` | `milestone`, `title`, `read_at`, `emailed_at` | Única por `(user_id, opportunity_id, milestone)` |
 | `site_photos` | `image_key`, `caption`, `position`, `place` (portada, ingreso, logo) | Máximo 8 en portada, 4 en el ingreso y 4 de logo |
 | `gallery_items` | `kind` (foto, video, youtube), `file_key` o `video_id`, `caption`, `position` | Máximo 40 |
-| `courses` | `kind` (curso, taller, servicio), `title`, `summary`, `description`, `category`, `level`, `modality`, `schedule`, `starts_on`, `price`, `instructor`, `whatsapp_number`, `learnings` (JSON), `published`, `featured`, `cover_key` | `price` vacío significa gratis |
-| `course_materials` | `course_id`, `section`, `title`, `kind` (video, presentacion, libro, documento, enlace), `free`, `url` o `file_key`, `file_name`, `size`, `position` | `free` es la muestra libre |
+| `courses` | `kind` (curso, taller, servicio), `title`, `summary`, `description`, `category`, `level`, `modality`, `schedule`, `starts_on`, `price`, `instructor`, `whatsapp_number`, `learnings` (JSON), `published`, `featured`, `cover_key`, `live_url` | `price` vacío significa gratis; `live_url` solo llega a inscritos activos |
+| `course_materials` | `course_id`, `section`, `title`, `kind` (video, presentacion, libro, documento, enlace), `free`, `url` o `file_key`, `file_name`, `size`, `position`, `opens` | `free` es público (sale en la biblioteca); `opens` cuenta aperturas |
 | `enrollments` | `(course_id, user_id)`, `status` (activa, pendiente) | Un servicio no admite inscripción |
 | `material_progress` | `(material_id, user_id)` | Lo que el estudiante marcó como visto |
+| `conversations` | `mentor_id`, `student_id`, marcas de leído, `closed_by`, `report_reason` | Una por mentor y estudiante |
+| `messages` | `conversation_id`, autor, texto, fecha | Solo texto |
+| `questions` | `target` (mentor, curso), `target_id`, autor, pregunta, `answer`, `answered_at` | Pública al responderse |
 | `site_posts` | `kind` (aviso, faq), `title`, `body`, `audience` (todos, estudiantes, mentores), `active` | Solo el admin escribe |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `detail` | Cambios importantes |
 
@@ -69,3 +76,4 @@ erDiagram
 | 0009 | Mentores destacados, observaciones y cifras; fotos del ingreso |
 | 0010 | Trayectoria y documentos del mentor |
 | 0011 | Galería del distrito, cursos, materiales, inscripciones y avance |
+| 0012 | Conversaciones, mensajes, preguntas, enlace en vivo y aperturas; precio "0" pasa a gratis |

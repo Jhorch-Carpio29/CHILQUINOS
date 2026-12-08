@@ -239,8 +239,14 @@ export interface MentorDocument extends DocumentInput {
   createdAt: string;
   url: string;
 }
-/** Lo que ve un estudiante autorizado. */
-export type SharedDocument = Pick<MentorDocument, "id" | "kind" | "title" | "url">;
+/** Lo que se ve en el perfil público. Sin permiso para abrirlo, `url` es null y no hay título. */
+export interface SharedDocument {
+  id: string;
+  kind: MentorDocument["kind"];
+  title: string;
+  url: string | null;
+  verified: boolean;
+}
 
 export const mentorSchema = z.object({
   id: z.string(),
@@ -269,8 +275,13 @@ export const mentorSchema = z.object({
   verifiedStudies: z.boolean(),
 });
 export type Mentor = z.infer<typeof mentorSchema> & {
-  /** Documentos que quien mira puede abrir. */
   documents: SharedDocument[];
+  /** Compartió LinkedIn o portafolio, aunque quien mira no pueda abrirlos. */
+  hasLinks: boolean;
+  /** Puede iniciar una conversación privada con este mentor. */
+  canChat: boolean;
+  /** Es el propio mentor o alguien del equipo. */
+  canManage: boolean;
 };
 
 export const mentorInputSchema = mentorSchema
@@ -404,12 +415,14 @@ export const courseInputSchema = z.object({
   schedule: z.string().trim().max(160),
   startsOn: z.iso.date().nullable(),
   /** Texto libre; vacío significa gratis. El pago, si lo hay, se acuerda fuera de la plataforma. */
-  price: z.string().trim().max(40),
+  price: z.string().trim().max(40).transform((v) => (/^((s\/\.?\s*)?0+([.,]0+)?|gratis)$/i.test(v) ? "" : v)),
   instructor: z.string().trim().max(100),
   whatsappNumber: z.union([z.literal(""), z.string().regex(/^\+\d{8,15}$/, "Usa el formato +51999999999")]),
   learnings: z.array(z.string().trim().min(1).max(160)).max(12),
   published: z.boolean(),
   featured: z.boolean(),
+  /** Reunión en vivo (Meet, Zoom…): solo la ven los inscritos activos. */
+  liveUrl: z.union([z.literal(""), z.string().trim().max(300).regex(/^https:\/\//, "El enlace debe empezar con https://")]),
 });
 export type CourseInput = z.infer<typeof courseInputSchema>;
 
@@ -427,7 +440,7 @@ export const materialInputSchema = z.object({
 });
 export type MaterialInput = z.infer<typeof materialInputSchema>;
 
-export type Course = Omit<CourseInput, "whatsappNumber"> & { id: string; coverUrl: string | null; materials: number };
+export type Course = Omit<CourseInput, "whatsappNumber" | "liveUrl"> & { id: string; coverUrl: string | null; materials: number };
 export interface Material {
   id: string;
   section: string;
@@ -441,6 +454,8 @@ export interface Material {
   /** null: hay que inscribirse para abrirlo. */
   url: string | null;
   done: boolean;
+  /** Veces que se abrió; solo lo recibe administración. */
+  opens: number;
 }
 export type EnrollmentStatus = "activa" | "pendiente";
 export type CourseDetail = Course & {
@@ -448,8 +463,11 @@ export type CourseDetail = Course & {
   enrollment: EnrollmentStatus | null;
   whatsappUrl: string | null;
   contactBlockedReason: string | null;
+  /** Hay clases en vivo; el enlace solo llega a inscritos y administración. */
+  hasLive: boolean;
+  liveUrl: string | null;
 };
-export type AdminCourse = Course & { whatsappNumber: string; active: number; pending: number };
+export type AdminCourse = Course & { whatsappNumber: string; liveUrl: string; active: number; pending: number };
 export interface Enrollee {
   userId: string;
   name: string | null;
@@ -459,3 +477,76 @@ export interface Enrollee {
   done: number;
 }
 export type MyCourse = Course & { enrollment: EnrollmentStatus; done: number };
+
+/** Material de muestra libre de cualquier curso publicado. */
+export interface LibraryItem {
+  id: string;
+  title: string;
+  kind: MaterialKind;
+  description: string;
+  size: number;
+  isFile: boolean;
+  url: string;
+  courseId: string;
+  courseTitle: string;
+  category: string;
+}
+
+/* ── Mensajes privados entre estudiante y mentor ── */
+export const messageSchema = z.object({ body: z.string().trim().min(1, "Escribe un mensaje").max(1000) });
+export const closeConversationSchema = z.object({ closed: z.boolean() });
+export const conversationReportSchema = z.object({ reason: z.string().trim().min(10, "Cuenta qué pasó").max(500) });
+export interface Conversation {
+  id: string;
+  mentorId: string;
+  otherName: string;
+  otherPhoto: string | null;
+  /** Quien mira es el mentor de esta conversación. */
+  asMentor: boolean;
+  lastMessage: string;
+  lastAt: string;
+  unread: number;
+  closed: boolean;
+  closedByMe: boolean;
+}
+export interface ChatMessage {
+  id: string;
+  mine: boolean;
+  /** Lo escribió el mentor. */
+  fromMentor: boolean;
+  body: string;
+  createdAt: string;
+}
+export type ConversationDetail = Conversation & { messages: ChatMessage[] };
+export interface ConversationReport {
+  id: string;
+  mentorName: string;
+  studentName: string;
+  reason: string;
+  lastAt: string;
+}
+
+/* ── Preguntas públicas a un mentor o sobre un curso ── */
+export const questionSchema = z.object({ body: z.string().trim().min(8, "Escribe tu pregunta completa").max(500) });
+export const answerSchema = z.object({ answer: z.string().trim().min(2, "Escribe la respuesta").max(1500) });
+export type QuestionTarget = "mentor" | "curso";
+export interface Question {
+  id: string;
+  target: QuestionTarget;
+  targetId: string;
+  targetTitle: string;
+  body: string;
+  answer: string | null;
+  /** Solo el primer nombre. */
+  askedBy: string;
+  createdAt: string;
+  mine: boolean;
+}
+export interface QuestionList {
+  items: Question[];
+  canAnswer: boolean;
+}
+export interface Inbox {
+  unread: number;
+  questions: number;
+}

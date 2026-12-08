@@ -139,6 +139,15 @@ Web app: `apps/api/src/`, `apps/web/src/`, `packages/contracts/`, pruebas en `ap
 - [x] T088 [US9] Destinos de las imágenes explicados en el panel y logo movido a su lugar
 - [x] T089 Documentación y ADR 0009
 
+## Fase 16 — Mensajes, preguntas y biblioteca (US5, US14, US15)
+- [x] T090 Migración 0012, contratos y reglas de conversaciones y preguntas con pruebas (`apps/api`)
+- [x] T091 [US5] WhatsApp siempre visible y documentos compartidos como "Sin verificar"
+- [x] T092 [US14] Chat privado, página Mensajes y aviso de no leídos
+- [x] T093 [US14] Preguntas públicas en mentores y cursos; reportes en el panel
+- [x] T094 [US15] Biblioteca gratis, visibilidad por material y conteo de aperturas
+- [x] T095 [US13] Enlace de clase en vivo y atajos para subir materiales
+- [x] T096 Documentación y ADR 0010
+
 ## Pendiente
 - [ ] Piloto en Chilcas · Notificaciones push · Linter · Recorridos de extremo a extremo en CI
 

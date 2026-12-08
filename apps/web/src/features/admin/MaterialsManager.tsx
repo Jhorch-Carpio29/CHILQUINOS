@@ -9,7 +9,7 @@ import { MATERIAL_KIND } from "../courses/labels";
 import { fileSize } from "../mentors/labels";
 import { useRefreshCourses } from "./CoursesAdmin";
 
-const EMPTY: MaterialInput = { section: "", title: "", kind: "video", description: "", free: false, url: "" };
+const EMPTY: MaterialInput = { section: "", title: "", kind: "video", description: "", free: true, url: "" };
 const MAX_BYTES = 40 * 1024 * 1024;
 
 const kindOf = (name: string): MaterialKind =>
@@ -39,7 +39,7 @@ export function MaterialsManager({ courseId }: { courseId: string }) {
     },
     onSuccess: () => {
       toast("Material agregado.");
-      setForm((f) => ({ ...EMPTY, section: f.section, kind: f.kind }));
+      setForm((f) => ({ ...EMPTY, section: f.section, kind: f.kind, free: f.free }));
       setFiles([]);
       if (input.current) input.current.value = "";
     },
@@ -47,6 +47,7 @@ export function MaterialsManager({ courseId }: { courseId: string }) {
     onSettled: refresh,
   });
   const remove = useMutation({ mutationFn: api.removeMaterial, onSuccess: () => { toast("Material quitado."); refresh(); }, onError });
+  const visibility = useMutation({ mutationFn: api.updateMaterial, onSuccess: () => { toast("Visibilidad cambiada."); refresh(); }, onError });
   const reorder = useMutation({ mutationFn: api.orderMaterials, onSuccess: refresh, onError });
 
   if (detail.isLoading) return <Skeleton />;
@@ -99,9 +100,18 @@ export function MaterialsManager({ courseId }: { courseId: string }) {
         <label className="label">Nota (opcional)
           <input className="input" maxLength={500} value={form.description} onChange={(e) => set({ description: e.target.value })} />
         </label>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <input type="checkbox" checked={form.free} onChange={(e) => set({ free: e.target.checked })} /> Muestra libre: cualquiera la abre sin inscribirse
-        </label>
+        <fieldset className="sm:col-span-2">
+          <legend className="text-sm font-semibold text-stone-700">¿Quién puede abrirlo?</legend>
+          <div className="mt-1 grid gap-2 sm:grid-cols-2">
+            {([[true, "globe", "Todo el público", "Sin cuenta. Sale también en la biblioteca."], [false, "lock", "Solo inscritos", "Hay que inscribirse en el curso."]] as const).map(([value, icon, title, text]) => (
+              <label key={title} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 ${form.free === value ? "border-clay bg-clay-soft" : "border-stone-200"}`}>
+                <input type="radio" name="visibilidad" className="sr-only" checked={form.free === value} onChange={() => set({ free: value })} />
+                <Icon name={icon} className="mt-0.5 h-5 w-5 shrink-0 text-clay" />
+                <span><span className="block text-sm font-bold">{title}</span><span className="text-xs text-stone-500">{text}</span></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <button className="btn sm:col-span-2" disabled={add.isPending}>{add.isPending ? "Subiendo…" : files.length > 1 ? `Agregar ${files.length} materiales` : "Agregar material"}</button>
         <p className="text-xs text-stone-500 sm:col-span-2">Sube solo material tuyo, de libre distribución o con permiso de su autor.</p>
       </form>
@@ -113,8 +123,17 @@ export function MaterialsManager({ courseId }: { courseId: string }) {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-clay-soft text-clay"><Icon name={MATERIAL_KIND[m.kind].icon} /></span>
             <div className="min-w-0 grow basis-44">
               <p className="truncate font-semibold">{m.title}</p>
-              <p className="text-xs text-stone-500">{[m.section, MATERIAL_KIND[m.kind].label, m.size ? fileSize(m.size) : "enlace", m.free ? "muestra libre" : ""].filter(Boolean).join(" · ")}</p>
+              <p className="text-xs text-stone-500">{[m.section, MATERIAL_KIND[m.kind].label, m.size ? fileSize(m.size) : "enlace", m.isFile ? `${m.opens} ${m.opens === 1 ? "apertura" : "aperturas"}` : ""].filter(Boolean).join(" · ")}</p>
             </div>
+            <button
+              type="button"
+              className="btn-ghost"
+              title="Cambiar quién puede abrirlo"
+              disabled={visibility.isPending}
+              onClick={() => visibility.mutate({ id: m.id, body: { section: m.section, title: m.title, kind: m.kind, description: m.description, free: !m.free, url: m.isFile ? "" : (m.url ?? "") } })}
+            >
+              <Icon name={m.free ? "globe" : "lock"} className="h-4 w-4" /> {m.free ? "Público" : "Inscritos"}
+            </button>
             <a className="btn-ghost" href={m.url ?? "#"} target="_blank" rel="noreferrer noopener">Abrir</a>
             <button type="button" className="btn-ghost px-3" aria-label="Mostrar antes" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
             <button type="button" className="btn-ghost px-3" aria-label="Mostrar después" disabled={i === items.length - 1} onClick={() => move(i, 1)}>↓</button>

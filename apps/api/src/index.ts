@@ -7,6 +7,9 @@ import { SiteService } from "./application/use-cases/site";
 import { GalleryService } from "./application/use-cases/gallery";
 import { CourseService } from "./application/use-cases/courses";
 import { D1CourseRepository, D1GalleryRepository } from "./infrastructure/d1-academy";
+import { ConversationService } from "./application/use-cases/conversations";
+import { QuestionService } from "./application/use-cases/questions";
+import { D1ConversationRepository, D1QuestionRepository } from "./infrastructure/d1-messages";
 import { ContentService } from "./application/use-cases/content";
 import { Turnstile } from "./infrastructure/turnstile";
 import { pbkdf2Passwords } from "./infrastructure/password";
@@ -97,6 +100,8 @@ function compose(env: Bindings): Services {
     site: new SiteService(new D1SitePhotoRepository(env.DB), files, webHasher, audit),
     gallery: new GalleryService(new D1GalleryRepository(env.DB), files, clock, webHasher, audit),
     courses: new CourseService(new D1CourseRepository(env.DB), profileRepo, users, files, clock, webHasher, audit, mailer, env.APP_ORIGIN),
+    conversations: new ConversationService(new D1ConversationRepository(env.DB), new D1MentorRepository(env.DB), profileRepo, users, clock, webHasher, audit, mailer, env.APP_ORIGIN),
+    questions: new QuestionService(new D1QuestionRepository(env.DB), new D1MentorRepository(env.DB), new D1CourseRepository(env.DB), users, clock, webHasher, mailer, env.APP_ORIGIN),
     content: new ContentService(new D1PostRepository(env.DB), clock, webHasher, audit),
     bots: new Turnstile(
       env.TURNSTILE_SECRET,

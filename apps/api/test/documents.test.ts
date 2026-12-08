@@ -67,23 +67,26 @@ describe("documentos del mentor", () => {
     await expect(service.setShared("owner", docs[0]!.id, true)).rejects.toMatchObject({ status: 409 });
   });
 
-  it("un documento compartido solo se abre verificado y por quien puede contactar", async () => {
+  it("un documento compartido lo abre quien puede contactar; rechazado, ya no", async () => {
     const { service, profile, docs } = setup();
-    await service.add("owner", PDF, { kind: "cv", title: "CV", shared: true });
+    await service.add("owner", PDF, { kind: "cv", title: "CV de Rosa", shared: true });
     const id = docs[0]!.id;
-    await expect(service.read(id, adult)).rejects.toMatchObject({ status: 404 });
     await expect(service.read(id, owner)).resolves.toBeTruthy();
     await expect(service.read(id, moderator)).resolves.toBeTruthy();
-    await service.review("mod", id, { status: "verificado" });
     await expect(service.read(id, adult)).resolves.toBeTruthy();
     await expect(service.read(id, minor)).rejects.toMatchObject({ status: 404 });
     await expect(service.read(id, null)).rejects.toMatchObject({ status: 404 });
 
     const seen = await profile.get("m1", adult);
-    expect([seen.documents.length, seen.details.linkedin]).toEqual([1, "https://linkedin.com/in/rosa"]);
+    expect([seen.documents[0]!.verified, !!seen.documents[0]!.url, seen.details.linkedin]).toEqual([false, true, "https://linkedin.com/in/rosa"]);
+    // Quien no puede contactar solo sabe que existe: ni título ni enlace.
     const hidden = await profile.get("m1", minor);
-    expect([hidden.documents.length, hidden.details.linkedin]).toEqual([0, ""]);
+    expect([hidden.documents[0]!.title, hidden.documents[0]!.url, hidden.hasLinks, hidden.details.linkedin]).toEqual(["", null, true, ""]);
     expect(JSON.stringify(await profile.list())).not.toMatch(/linkedin\.com|mentor-docs/);
+
+    await service.review("mod", id, { status: "rechazado", note: "No es un CV" });
+    expect((await profile.get("m1", adult)).documents).toEqual([]);
+    await expect(service.read(id, adult)).rejects.toMatchObject({ status: 404 });
   });
 
   it("los estudios quedan verificados solo con constancia o título aprobado", async () => {

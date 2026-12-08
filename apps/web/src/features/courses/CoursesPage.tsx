@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { COURSE_KINDS, type CourseKind } from "@chaski/contracts";
 import { api } from "../../api/client";
@@ -9,11 +9,13 @@ import { Skeleton } from "../../shared/ui/Skeleton";
 import { useSession } from "../auth/useSession";
 import { CourseCard } from "./CourseCard";
 import { COURSE_KIND } from "./labels";
+import { Library } from "./Library";
 
 const plain = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export function CoursesPage() {
   const { user, hasRole } = useSession();
+  const { ver } = useSearch({ from: "/cursos" });
   const list = useQuery({ queryKey: ["courses"], queryFn: api.courses });
   const mine = useQuery({ queryKey: ["my-courses"], queryFn: api.myCourses, enabled: !!user });
   const [kind, setKind] = useState<CourseKind | "">("");
@@ -31,6 +33,16 @@ export function CoursesPage() {
         {hasRole("admin") && <Link to="/admin" search={{ seccion: "cursos" }} className="inline-flex rounded-2xl bg-[#fff] px-5 py-3 font-bold text-indigo-800 transition hover:scale-105">Administrar la oferta</Link>}
       </Banner>
 
+      <nav aria-label="Secciones" className="flex gap-1 border-b border-stone-200">
+        {([[undefined, "Cursos y servicios"], ["biblioteca", "Biblioteca gratis"]] as const).map(([value, label]) => (
+          <Link key={label} to="/cursos" search={value ? { ver: value } : {}} aria-current={ver === value ? "page" : undefined} className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-bold transition ${ver === value ? "border-clay text-clay" : "border-transparent text-stone-500 hover:text-ink"}`}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {ver === "biblioteca" ? <Library /> : (
+        <>
       {!!mine.data?.items.length && (
         <section>
           <h2 className="mb-3 text-xl font-bold">Mis cursos</h2>
@@ -64,6 +76,8 @@ export function CoursesPage() {
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c, i) => <Reveal key={c.id} delay={(i % 3) * 90} className="grid"><CourseCard course={c} /></Reveal>)}
       </div>
+        </>
+      )}
     </div>
   );
 }
