@@ -166,3 +166,4 @@ GitHub (`main`) → GitHub Actions: tipos, pruebas y compilación → migracione
 | [0008](adr/0008-trayectoria-y-documentos-del-mentor.md) | Trayectoria y documentos verificables del mentor |
 | [0009](adr/0009-galeria-y-cursos.md) | Galería del distrito y cursos con material en R2 |
 | [0010](adr/0010-mensajes-y-preguntas.md) | Chat por consultas, preguntas públicas y documentos "Sin verificar" |
+| [0011](adr/0011-un-papel-por-cuenta.md) | Un papel por cuenta: la comunidad no entra al panel |

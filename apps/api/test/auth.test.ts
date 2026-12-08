@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AuthService } from "../src/application/use-cases/auth";
 import type { Hasher, OtpRepository, SessionRepository, UserRecord, UserRepository } from "../src/application/ports";
-import { can } from "../src/domain/permissions";
+import { can, checkRoleChange } from "../src/domain/permissions";
 import { contactBlockedReason } from "../src/domain/consent";
 import { keywords } from "../src/application/use-cases/chat";
 import { milestoneFor, daysUntil } from "../src/domain/milestones";
@@ -205,5 +205,21 @@ describe("hitos de aviso", () => {
 describe("palabras clave del chat", () => {
   it("normaliza plurales, acentos y descarta palabras vacías", () => {
     expect(keywords("¿Qué becas hay para enfermería?")).toEqual(["beca", "enfermeria"]);
+  });
+});
+
+describe("roles", () => {
+  it("un estudiante o mentor no obtiene permisos del panel", () => {
+    expect(can(["mentor", "curador", "moderador"], "catalog:write")).toBe(false);
+    expect(can(["joven", "moderador"], "mentor:moderate")).toBe(false);
+    expect(can(["curador"], "catalog:write")).toBe(true);
+  });
+  it("desde el panel no se mezclan roles ni se reparte el de administrador", () => {
+    expect(() => checkRoleChange(["mentor"], ["mentor", "curador"])).toThrow();
+    expect(() => checkRoleChange(["mentor"], ["moderador"])).toThrow();
+    expect(() => checkRoleChange(["joven"], ["admin"])).toThrow();
+    expect(() => checkRoleChange(["admin"], ["joven"])).toThrow();
+    expect(() => checkRoleChange(["joven"], ["curador", "moderador"])).not.toThrow();
+    expect(() => checkRoleChange(["mentor"], ["joven", "mentor"])).not.toThrow();
   });
 });

@@ -1,6 +1,6 @@
 # Modelo de datos (D1 / SQLite)
 
-Migraciones en `apps/api/migrations/` (0001–0012). Identificadores en texto (UUID); fechas ISO-8601 UTC.
+Migraciones en `apps/api/migrations/` (0001–0013). Identificadores en texto (UUID); fechas ISO-8601 UTC.
 
 ```mermaid
 erDiagram
@@ -31,7 +31,7 @@ erDiagram
 | Tabla | Campos principales | Reglas |
 |---|---|---|
 | `users` | `email` único, `name`, `bio`, `community`, `avatar_key`, `password_hash`, `blocked_at`, `email_opt_in` | Correo en minúsculas |
-| `user_roles` | `(user_id, role)` | joven, tutor, mentor, curador, moderador, admin |
+| `user_roles` | `(user_id, role)` | joven, mentor, curador, moderador, admin (tutor sin uso). No se mezclan comunidad y panel |
 | `otp_codes` | `email`, `code_hash`, `expires_at`, `used_at`, `attempts` | 10 min, un uso, 5 intentos |
 | `sessions` | `token_hash`, `user_id`, `expires_at` | 90 días renovables |
 | `institutions` | `name`, `type`, `city`, `website`, `description` | Enlace solo http/https |
@@ -77,3 +77,4 @@ erDiagram
 | 0010 | Trayectoria y documentos del mentor |
 | 0011 | Galería del distrito, cursos, materiales, inscripciones y avance |
 | 0012 | Conversaciones, mensajes, preguntas, enlace en vivo y aperturas; precio "0" pasa a gratis |
+| 0013 | Quita roles del panel a cuentas de estudiante, mentor o administrador |

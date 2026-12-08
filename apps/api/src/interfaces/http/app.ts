@@ -13,6 +13,7 @@ import {
 } from "@chaski/contracts";
 import { z } from "zod";
 import { SESSION_TTL_DAYS } from "../../application/use-cases/auth";
+import { checkRoleChange } from "../../domain/permissions";
 import { DomainError, tooMany } from "../../domain/errors";
 import { need, type Env, type Services } from "./context";
 import { account } from "./routes/account";
@@ -141,10 +142,11 @@ export function createApp(build: (c: Context) => Services) {
       const s = c.get("s");
       const id = c.req.param("id") ?? "";
       const { roles } = c.req.valid("json");
-      if (id === c.get("user")!.id && !roles.includes("admin")) {
-        throw new DomainError("SELF_ADMIN", "No puedes quitarte tu propio rol de administrador", 409);
-      }
-      await s.users.setRoles(id, roles);
+      const target = (await s.users.list()).find((u) => u.id === id);
+      if (!target) throw new DomainError("NOT_FOUND", "Persona no encontrada", 404);
+      const next = [...new Set(roles)];
+      checkRoleChange(target.roles, next);
+      await s.users.setRoles(id, next);
       await s.audit.record({ actorId: c.get("user")!.id, action: "set-roles", entity: "user", entityId: id, detail: roles });
       return c.json({ ok: true });
     },

@@ -81,7 +81,7 @@ Turnstile: cabecera `cf-turnstile-response`; si no es válida, `403 BOT_CHECK`.
 | `PUT /admin/mentor-documents/{id}` (`status`, `note`) | `mentor:moderate`: verificar o rechazar un documento |
 | `POST /admin/reports/{id}/close` | `report:review` |
 | `GET /admin/stats` | `users:manage` |
-| `GET /admin/users`; `PUT /admin/users/{id}/roles`; `PUT /admin/users/{id}/blocked` | `users:manage` |
+| `GET /admin/users`; `PUT /admin/users/{id}/roles`; `PUT /admin/users/{id}/blocked` | `users:manage`. `roles` responde `409 ROLE_RULE` si mezcla comunidad y panel o toca `admin` |
 | `POST /admin/site/photos?caption=&place=`; `PUT`, `DELETE /admin/site/photos/{id}`; `PUT /admin/site/order` | `users:manage` |
 | `GET`, `POST /admin/site/posts`; `PUT`, `DELETE /admin/site/posts/{id}` | `users:manage` |
 | `POST /admin/gallery?caption=` (binario); `POST /admin/gallery/links`; `PUT`, `DELETE /admin/gallery/{id}`; `PUT /admin/gallery-order` | `users:manage` |

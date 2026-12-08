@@ -26,6 +26,8 @@
 
 Al crear la cuenta se elige **"Quiero estudiar"** o **"Quiero orientar"**. Después, solo el administrador cambia roles.
 
+**Cada cuenta cumple un papel**: estudiantes y mentores (pueden ser ambos) nunca entran al panel; curador y moderador son cuentas aparte; el administrador es solo el propietario. El rol de tutor no se usa en cuentas.
+
 ## User Scenarios & Testing *(escenarios de usuario)*
 
 Ordenados por prioridad. Las quince historias están implementadas.
@@ -88,6 +90,7 @@ Como administrador, gestiono catálogo, instituciones, mentores, reportes, usuar
 
 1. **Given** una cuenta sin permiso, **When** llama una ruta de gestión, **Then** el servidor la rechaza
 2. **Given** un administrador, **When** cambia un rol o suspende una cuenta, **Then** el cambio queda en el registro de actividad
+3. **Given** una cuenta de estudiante o mentor, **When** se intenta darle un rol del panel, **Then** se rechaza
 
 ---
 
@@ -296,7 +299,8 @@ Como persona, encuentro en un solo lugar las diapositivas, libros y documentos c
 | FR-003 | Recuperar la contraseña con un código al correo |
 | FR-004 | Exigir verificación antirrobots (Turnstile) al ingresar y al pedir códigos |
 | FR-005 | Editar nombre, comunidad, presentación y foto propia |
-| FR-006 | Dar el rol de administrador solo a los correos configurados como secreto |
+| FR-006 | Dar el rol de administrador solo a los correos configurados como secreto; no se da ni se quita desde el panel |
+| FR-051 | No mezclar roles de comunidad (estudiante, mentor) con roles del panel (curador, moderador) |
 
 #### Catálogo, ruta y avisos
 | ID | Requisito |

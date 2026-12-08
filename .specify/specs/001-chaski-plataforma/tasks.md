@@ -148,6 +148,10 @@ Web app: `apps/api/src/`, `apps/web/src/`, `packages/contracts/`, pruebas en `ap
 - [x] T095 [US13] Enlace de clase en vivo y atajos para subir materiales
 - [x] T096 Documentación y ADR 0010
 
+## Fase 17 — Un papel por cuenta (US7)
+- [x] T097 Migración 0013 y reglas de roles en el servidor, con pruebas
+- [x] T098 [US7] Usuarios y roles sin mezclas; ADR 0011 y documentación
+
 ## Pendiente
 - [ ] Piloto en Chilcas · Notificaciones push · Linter · Recorridos de extremo a extremo en CI
 

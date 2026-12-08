@@ -46,6 +46,8 @@ Ingresa con el correo del propietario y entra al **Panel**.
 | Usuarios y roles | Cambiar roles, suspender, descargar CSV |
 | Actividad | Quién cambió qué |
 
+**Roles**: estudiantes y mentores no entran al panel. Para tener un ayudante (curador o moderador) usa una cuenta distinta, que no sea de mentor. El panel completo es solo del propietario.
+
 **¿Olvidaste la contraseña?** Ingresar → "Olvidé mi contraseña o aún no tengo".
 
 ### Publicar un curso, taller o servicio
